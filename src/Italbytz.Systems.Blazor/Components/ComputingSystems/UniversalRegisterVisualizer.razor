@@ -1,0 +1,616 @@
+@namespace Italbytz.Systems.Blazor.Components.ComputingSystems
+@inject NavigationManager NavigationManager
+
+<div class="ur-container @(IsEmbed ? "is-embedded" : "")">
+    @if (!IsEmbed)
+    {
+        <header class="ur-header">
+            <span class="ur-kicker">Grundlagen der Informatik &bull; Kapitel 9: Standardschaltwerke</span>
+            <h2>4-Bit-Universalregister (Auffangen &amp; Schieben)</h2>
+            <p class="ur-intro">
+                Ein Universalregister kombiniert Auffang- und Schieberegister über einen 4:1-Multiplexer vor jedem D-Flipflop.
+                Steuern Sie die Betriebsart über $(s_1, s_0)$ und verfolgen Sie die Zustandsänderung bei jeder Taktflanke.
+            </p>
+        </header>
+    }
+
+    <!-- Register Visual -->
+    <section class="ur-card">
+        <div class="ur-card-header">
+            <h3>Aktueller Registerzustand <span class="ur-badge">Takt @CurrentStepIndex / @Steps.Count</span></h3>
+            <div class="ur-mode-pill">@GetModeLabel(S1, S0)</div>
+        </div>
+
+        <div class="ur-bits-grid">
+            @for (var bit = 3; bit >= 0; bit--)
+            {
+                var idx = bit;
+                var val = CurrentBits[idx];
+                var sourceLabel = GetMuxSourceLabel(idx, S1, S0);
+                <div class="ur-ff-box @(val == 1 ? "is-one" : "is-zero")">
+                    <div class="ur-mux-tag">MUX: @sourceLabel</div>
+                    <div class="ur-ff-label">Q<sub>@idx</sub></div>
+                    <div class="ur-ff-val">@val</div>
+                    <div class="ur-ff-sub">D-Flipflop @idx</div>
+                </div>
+            }
+        </div>
+    </section>
+
+    <!-- Interactive Manual Controls -->
+    <section class="ur-card ur-controls">
+        <div class="ur-control-row">
+            <div class="ur-control-group">
+                <span class="ur-label">Betriebsart (s<sub>1</sub>, s<sub>0</sub>):</span>
+                <div class="ur-btn-group">
+                    <button class="ur-btn @(S1 == 0 && S0 == 0 ? "active" : "")" @onclick="() => SetMode(0, 0)">00 · Halten</button>
+                    <button class="ur-btn @(S1 == 0 && S0 == 1 ? "active" : "")" @onclick="() => SetMode(0, 1)">01 · Rechts</button>
+                    <button class="ur-btn @(S1 == 1 && S0 == 0 ? "active" : "")" @onclick="() => SetMode(1, 0)">10 · Links</button>
+                    <button class="ur-btn @(S1 == 1 && S0 == 1 ? "active" : "")" @onclick="() => SetMode(1, 1)">11 · Laden</button>
+                </div>
+            </div>
+
+            <div class="ur-control-group">
+                <span class="ur-label">Serielle Eingänge:</span>
+                <div class="ur-btn-group">
+                    <button class="ur-toggle @(Dr == 1 ? "on" : "")" @onclick="() => Dr = 1 - Dr">D<sub>R</sub> = @Dr</button>
+                    <button class="ur-toggle @(Dl == 1 ? "on" : "")" @onclick="() => Dl = 1 - Dl">D<sub>L</sub> = @Dl</button>
+                </div>
+            </div>
+
+            <div class="ur-control-group">
+                <span class="ur-label">Paralleler Eingang (d<sub>3</sub>..d<sub>0</sub>):</span>
+                <div class="ur-btn-group">
+                    @for (var bit = 3; bit >= 0; bit--)
+                    {
+                        var idx = bit;
+                        <button class="ur-toggle @(ParallelIn[idx] == 1 ? "on" : "")" @onclick="() => ParallelIn[idx] = 1 - ParallelIn[idx]">
+                            d<sub>@idx</sub>=@ParallelIn[idx]
+                        </button>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="ur-actions">
+            <button class="ur-action-btn primary" @onclick="TriggerManualClock">
+                &#9201; Manuellen Takt auslösen (CLK &uarr;)
+            </button>
+            @if (Steps.Count > 0)
+            {
+                <button class="ur-action-btn accent" @onclick="ExecuteNextPlannedStep" disabled="@(CurrentStepIndex >= Steps.Count)">
+                    &#9654; Nächster Aufgabentakt (@(Math.Min(CurrentStepIndex + 1, Steps.Count))/@Steps.Count)
+                </button>
+                <button class="ur-action-btn" @onclick="RevealAllSteps">
+                    &#10003; Lösung anzeigen (Alle Takte)
+                </button>
+            }
+            <button class="ur-action-btn" @onclick="ResetToInit">
+                &#8634; Zurücksetzen (@FormatBits(InitialBits))
+            </button>
+        </div>
+    </section>
+
+    <!-- Trace / Exercise Table -->
+    @if (Steps.Count > 0)
+    {
+        <section class="ur-card">
+            <div class="ur-card-header">
+                <h3>Taktfolge &amp; Zustandsverlauf</h3>
+                <span class="ur-init-tag">Startzustand: <code>@FormatBits(InitialBits)</code></span>
+            </div>
+
+            <div class="ur-table-wrap">
+                <table class="ur-table">
+                    <thead>
+                        <tr>
+                            <th>Takt</th>
+                            <th>s<sub>1</sub></th>
+                            <th>s<sub>0</sub></th>
+                            <th>Betriebsart</th>
+                            <th>D<sub>R</sub></th>
+                            <th>D<sub>L</sub></th>
+                            <th>d<sub>3</sub>d<sub>2</sub>d<sub>1</sub>d<sub>0</sub></th>
+                            <th>Register Q<sub>3</sub>Q<sub>2</sub>Q<sub>1</sub>Q<sub>0</sub></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr class="@(CurrentStepIndex == 0 ? "is-current" : "")">
+                            <td>Start</td>
+                            <td>–</td>
+                            <td>–</td>
+                            <td>Initialzustand</td>
+                            <td>–</td>
+                            <td>–</td>
+                            <td>–</td>
+                            <td class="mono bold">@FormatBits(InitialBits)</td>
+                        </tr>
+                        @for (var i = 0; i < Steps.Count; i++)
+                        {
+                            var step = Steps[i];
+                            var stepNum = i + 1;
+                            var isExecuted = stepNum <= RevealedUpTo;
+                            var isCurrent = stepNum == CurrentStepIndex;
+                            <tr class="@(isCurrent ? "is-current" : isExecuted ? "is-done" : "")">
+                                <td>@stepNum</td>
+                                <td class="mono">@step.S1</td>
+                                <td class="mono">@step.S0</td>
+                                <td>@GetModeShortLabel(step.S1, step.S0)</td>
+                                <td class="mono">@(step.S1 == 0 && step.S0 == 1 ? step.Dr.ToString() : "–")</td>
+                                <td class="mono">@(step.S1 == 1 && step.S0 == 0 ? step.Dl.ToString() : "–")</td>
+                                <td class="mono">@(step.S1 == 1 && step.S0 == 1 ? FormatBits(step.Parallel) : "–")</td>
+                                <td class="mono bold @(isExecuted ? "revealed" : "hidden-val")">
+                                    @(isExecuted ? FormatBits(ComputedStates[stepNum]) : "????")
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    }
+</div>
+
+<style>
+    .ur-container {
+        font-family: system-ui, -apple-system, sans-serif;
+        max-width: 980px;
+        margin: 0 auto;
+        padding: 1.25rem;
+        color: #e2e8f0;
+        background: #0f172a;
+        border-radius: 12px;
+    }
+    .ur-container.is-embedded {
+        padding: 0.75rem;
+        border-radius: 8px;
+    }
+    .ur-header {
+        margin-bottom: 1.25rem;
+    }
+    .ur-kicker {
+        font-size: 0.78rem;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: #38bdf8;
+        font-weight: 600;
+    }
+    .ur-header h2 {
+        margin: 0.25rem 0 0.5rem;
+        color: #f8fafc;
+        font-size: 1.5rem;
+    }
+    .ur-intro {
+        margin: 0;
+        color: #94a3b8;
+        font-size: 0.95rem;
+    }
+    .ur-card {
+        background: #1e293b;
+        border: 1px solid #334155;
+        border-radius: 10px;
+        padding: 1rem 1.25rem;
+        margin-bottom: 1rem;
+    }
+    .ur-card-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin-bottom: 0.9rem;
+    }
+    .ur-card-header h3 {
+        margin: 0;
+        font-size: 1.05rem;
+        color: #f1f5f9;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    .ur-badge {
+        background: #0284c7;
+        color: #fff;
+        font-size: 0.75rem;
+        padding: 0.15rem 0.55rem;
+        border-radius: 999px;
+    }
+    .ur-mode-pill {
+        background: #0f172a;
+        border: 1px solid #38bdf8;
+        color: #38bdf8;
+        font-size: 0.85rem;
+        font-weight: 600;
+        padding: 0.25rem 0.75rem;
+        border-radius: 6px;
+    }
+    .ur-bits-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 0.85rem;
+    }
+    .ur-ff-box {
+        background: #0f172a;
+        border: 2px solid #475569;
+        border-radius: 10px;
+        padding: 0.75rem;
+        text-align: center;
+        transition: all 0.18s ease;
+    }
+    .ur-ff-box.is-one {
+        border-color: #22c55e;
+        box-shadow: 0 0 12px rgba(34, 197, 94, 0.18);
+    }
+    .ur-ff-box.is-zero {
+        border-color: #475569;
+    }
+    .ur-mux-tag {
+        font-size: 0.75rem;
+        color: #38bdf8;
+        background: rgba(56, 189, 248, 0.12);
+        border-radius: 4px;
+        padding: 0.15rem 0.35rem;
+        margin-bottom: 0.4rem;
+        font-family: ui-monospace, monospace;
+    }
+    .ur-ff-label {
+        font-weight: 600;
+        color: #cbd5e1;
+        font-size: 0.9rem;
+    }
+    .ur-ff-val {
+        font-size: 2rem;
+        font-weight: 800;
+        font-family: ui-monospace, monospace;
+        margin: 0.2rem 0;
+        color: #f8fafc;
+    }
+    .ur-ff-box.is-one .ur-ff-val {
+        color: #4ade80;
+    }
+    .ur-ff-sub {
+        font-size: 0.72rem;
+        color: #64748b;
+    }
+    .ur-control-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1rem;
+        margin-bottom: 1rem;
+    }
+    .ur-control-group {
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+    }
+    .ur-label {
+        font-size: 0.8rem;
+        color: #94a3b8;
+        font-weight: 600;
+    }
+    .ur-btn-group {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.35rem;
+    }
+    .ur-btn, .ur-toggle, .ur-action-btn {
+        border: 1px solid #475569;
+        background: #0f172a;
+        color: #e2e8f0;
+        padding: 0.38rem 0.7rem;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 0.84rem;
+        font-weight: 500;
+    }
+    .ur-btn.active {
+        background: #0284c7;
+        border-color: #38bdf8;
+        color: #fff;
+    }
+    .ur-toggle.on {
+        background: #16a34a;
+        border-color: #4ade80;
+        color: #fff;
+    }
+    .ur-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        padding-top: 0.5rem;
+        border-top: 1px solid #334155;
+    }
+    .ur-action-btn.primary {
+        background: #0284c7;
+        border-color: #38bdf8;
+        color: #fff;
+    }
+    .ur-action-btn.accent {
+        background: #059669;
+        border-color: #34d399;
+        color: #fff;
+    }
+    .ur-action-btn:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+    }
+    .ur-table-wrap {
+        overflow-x: auto;
+    }
+    .ur-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.9rem;
+    }
+    .ur-table th, .ur-table td {
+        padding: 0.5rem 0.65rem;
+        border-bottom: 1px solid #334155;
+        text-align: center;
+    }
+    .ur-table th {
+        color: #94a3b8;
+        font-weight: 600;
+        font-size: 0.82rem;
+    }
+    .ur-table tr.is-current {
+        background: rgba(56, 189, 248, 0.14);
+    }
+    .ur-table tr.is-done {
+        background: rgba(34, 197, 94, 0.06);
+    }
+    .mono {
+        font-family: ui-monospace, monospace;
+    }
+    .bold {
+        font-weight: 700;
+    }
+    .revealed {
+        color: #4ade80;
+    }
+    .hidden-val {
+        color: #64748b;
+    }
+    .ur-init-tag {
+        font-size: 0.85rem;
+        color: #cbd5e1;
+    }
+</style>
+
+@code {
+    private sealed record StepSpec(int S1, int S0, int Dr, int Dl, int[] Parallel);
+
+    private bool IsEmbed;
+    private bool ShowSolution;
+    private int[] InitialBits = [1, 0, 1, 1]; // [Q0, Q1, Q2, Q3]
+    private int[] CurrentBits = [1, 0, 1, 1];
+    private int S1;
+    private int S0 = 1;
+    private int Dr = 1;
+    private int Dl;
+    private int[] ParallelIn = [1, 0, 1, 0]; // [d0, d1, d2, d3]
+
+    private List<StepSpec> Steps = new();
+    private List<int[]> ComputedStates = new();
+    private int CurrentStepIndex;
+    private int RevealedUpTo;
+
+    protected override void OnInitialized()
+    {
+        LoadFromQueryOrDefault();
+    }
+
+    protected override void OnParametersSet()
+    {
+        LoadFromQueryOrDefault();
+    }
+
+    private void LoadFromQueryOrDefault()
+    {
+        var uri = new Uri(NavigationManager.Uri);
+        var query = ParseQueryString(uri.Query);
+
+        IsEmbed = query.TryGetValue("embed", out var eVal) && eVal.Equals("true", StringComparison.OrdinalIgnoreCase);
+        ShowSolution = query.TryGetValue("solution", out var solVal) && solVal.Equals("true", StringComparison.OrdinalIgnoreCase);
+
+        if (query.TryGetValue("init", out var initStr))
+        {
+            InitialBits = ParseBits(initStr, InitialBits);
+        }
+
+        Steps.Clear();
+        if (query.TryGetValue("steps", out var stepsStr) && !string.IsNullOrWhiteSpace(stepsStr))
+        {
+            foreach (var raw in stepsStr.Split(';', StringSplitOptions.RemoveEmptyEntries))
+            {
+                var parsed = ParseStep(raw);
+                if (parsed != null)
+                {
+                    Steps.Add(parsed);
+                }
+            }
+        }
+
+        if (Steps.Count == 0)
+        {
+            // Default pedagogical sequence covering all 4 modes
+            Steps.Add(new StepSpec(0, 1, 1, 0, [0, 0, 0, 0])); // Schieben rechts mit D_R=1
+            Steps.Add(new StepSpec(1, 0, 0, 0, [0, 0, 0, 0])); // Schieben links mit D_L=0
+            Steps.Add(new StepSpec(1, 1, 0, 0, [1, 0, 1, 0])); // Paralleles Laden (0101)
+            Steps.Add(new StepSpec(0, 0, 0, 0, [0, 0, 0, 0])); // Halten
+            Steps.Add(new StepSpec(0, 1, 0, 0, [0, 0, 0, 0])); // Schieben rechts mit D_R=0
+        }
+
+        RecomputeAllStates();
+        ResetToInit();
+        if (ShowSolution)
+        {
+            RevealAllSteps();
+        }
+    }
+
+    private void RecomputeAllStates()
+    {
+        ComputedStates.Clear();
+        var state = (int[])InitialBits.Clone();
+        ComputedStates.Add((int[])state.Clone());
+        foreach (var step in Steps)
+        {
+            state = ApplyStep(state, step);
+            ComputedStates.Add((int[])state.Clone());
+        }
+    }
+
+    private static int[] ApplyStep(int[] state, StepSpec step)
+    {
+        // state[0]=Q0 (LSB), state[3]=Q3 (MSB)
+        return (step.S1, step.S0) switch
+        {
+            (0, 0) => (int[])state.Clone(),
+            (0, 1) => [state[1], state[2], state[3], step.Dr], // Rechts: Q3<-DR, Q2<-Q3, Q1<-Q2, Q0<-Q1
+            (1, 0) => [step.Dl, state[0], state[1], state[2]], // Links:  Q3<-Q2, Q2<-Q1, Q1<-Q0, Q0<-DL
+            (1, 1) => (int[])step.Parallel.Clone(),            // Laden:  Qi<-di
+            _ => (int[])state.Clone()
+        };
+    }
+
+    private void SetMode(int s1, int s0)
+    {
+        S1 = s1;
+        S0 = s0;
+    }
+
+    private void TriggerManualClock()
+    {
+        var step = new StepSpec(S1, S0, Dr, Dl, (int[])ParallelIn.Clone());
+        CurrentBits = ApplyStep(CurrentBits, step);
+    }
+
+    private void ExecuteNextPlannedStep()
+    {
+        if (CurrentStepIndex >= Steps.Count) return;
+        var step = Steps[CurrentStepIndex];
+        S1 = step.S1;
+        S0 = step.S0;
+        Dr = step.Dr;
+        Dl = step.Dl;
+        ParallelIn = (int[])step.Parallel.Clone();
+        CurrentStepIndex++;
+        CurrentBits = (int[])ComputedStates[CurrentStepIndex].Clone();
+        if (CurrentStepIndex > RevealedUpTo)
+        {
+            RevealedUpTo = CurrentStepIndex;
+        }
+    }
+
+    private void RevealAllSteps()
+    {
+        RevealedUpTo = Steps.Count;
+        CurrentStepIndex = Steps.Count;
+        if (ComputedStates.Count > 0)
+        {
+            CurrentBits = (int[])ComputedStates[^1].Clone();
+        }
+        if (Steps.Count > 0)
+        {
+            var last = Steps[^1];
+            S1 = last.S1;
+            S0 = last.S0;
+            Dr = last.Dr;
+            Dl = last.Dl;
+            ParallelIn = (int[])last.Parallel.Clone();
+        }
+    }
+
+    private void ResetToInit()
+    {
+        CurrentStepIndex = 0;
+        RevealedUpTo = 0;
+        CurrentBits = (int[])InitialBits.Clone();
+        if (Steps.Count > 0)
+        {
+            var first = Steps[0];
+            S1 = first.S1;
+            S0 = first.S0;
+            Dr = first.Dr;
+            Dl = first.Dl;
+            ParallelIn = (int[])first.Parallel.Clone();
+        }
+    }
+
+    private static string GetModeLabel(int s1, int s0) => (s1, s0) switch
+    {
+        (0, 0) => "00 · Halten (Hold)",
+        (0, 1) => "01 · Schieben nach rechts",
+        (1, 0) => "10 · Schieben nach links",
+        (1, 1) => "11 · Paralleles Laden",
+        _ => ""
+    };
+
+    private static string GetModeShortLabel(int s1, int s0) => (s1, s0) switch
+    {
+        (0, 0) => "Halten",
+        (0, 1) => "Rechts schieben",
+        (1, 0) => "Links schieben",
+        (1, 1) => "Paralleles Laden",
+        _ => ""
+    };
+
+    private static string GetMuxSourceLabel(int bitIdx, int s1, int s0) => (s1, s0) switch
+    {
+        (0, 0) => $"Q_{bitIdx}",
+        (0, 1) => bitIdx == 3 ? "D_R" : $"Q_{bitIdx + 1}",
+        (1, 0) => bitIdx == 0 ? "D_L" : $"Q_{bitIdx - 1}",
+        (1, 1) => $"d_{bitIdx}",
+        _ => ""
+    };
+
+    // Bit array index: 0=LSB(Q0), 3=MSB(Q3). Display order: MSB..LSB (Q3 Q2 Q1 Q0)
+    private static string FormatBits(int[] bits) => $"{bits[3]}{bits[2]}{bits[1]}{bits[0]}";
+
+    private static int[] ParseBits(string raw, int[] fallback)
+    {
+        var clean = raw.Trim();
+        if (clean.Length != 4 || clean.Any(c => c != '0' && c != '1'))
+        {
+            return fallback;
+        }
+        return
+        [
+            clean[3] - '0', // Q0
+            clean[2] - '0', // Q1
+            clean[1] - '0', // Q2
+            clean[0] - '0'  // Q3
+        ];
+    }
+
+    private static StepSpec? ParseStep(string raw)
+    {
+        var parts = raw.Split(',', StringSplitOptions.TrimEntries);
+        if (parts.Length == 0 || parts[0].Length != 2) return null;
+        var s1 = parts[0][0] == '1' ? 1 : 0;
+        var s0 = parts[0][1] == '1' ? 1 : 0;
+        var dr = parts.Length > 1 && parts[1] == "1" ? 1 : 0;
+        var dl = parts.Length > 2 && parts[2] == "1" ? 1 : 0;
+        var parallel = parts.Length > 3
+            ? ParseBits(parts[3], [0, 0, 0, 0])
+            : [0, 0, 0, 0];
+        return new StepSpec(s1, s0, dr, dl, parallel);
+    }
+
+    private static Dictionary<string, string> ParseQueryString(string query)
+    {
+        var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        if (string.IsNullOrWhiteSpace(query)) return result;
+        foreach (var pair in query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var idx = pair.IndexOf('=');
+            if (idx > 0)
+            {
+                var k = Uri.UnescapeDataString(pair[..idx]);
+                var v = Uri.UnescapeDataString(pair[(idx + 1)..]);
+                result[k] = v;
+            }
+        }
+        return result;
+    }
+}
