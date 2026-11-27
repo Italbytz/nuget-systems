@@ -1,0 +1,374 @@
+@namespace Italbytz.Systems.Blazor.Components.ComputingSystems
+@inject NavigationManager NavigationManager
+
+<div class="vn-container @(IsEmbed ? "is-embedded" : "")">
+    @if (!IsEmbed)
+    {
+        <header class="vn-header">
+            <span class="vn-kicker">Grundlagen der Informatik &bull; Kapitel 10–12: Rechnerstrukturen</span>
+            <h2>Von-Neumann-Architektur &amp; Befehlszyklus</h2>
+            <p class="vn-intro">
+                Verfolgen Sie schrittweise die drei Phasen des Befehlszyklus (<strong>Fetch &rarr; Decode &rarr; Execute</strong>)
+                und vergleichen Sie den gemeinsamen Speicherzugriff bei Von-Neumann mit der Harvard-Architektur.
+            </p>
+        </header>
+    }
+
+    <!-- Interactive Mode Tabs -->
+    <div class="vn-tabs">
+        <button class="vn-tab @(ActiveTab == "cycle" ? "active" : "")" @onclick='() => ActiveTab = "cycle"'>
+            1. Befehlszyklus (Fetch &rarr; Decode &rarr; Execute)
+        </button>
+        <button class="vn-tab @(ActiveTab == "arch" ? "active" : "")" @onclick='() => ActiveTab = "arch"'>
+            2. Von-Neumann vs. Harvard (Flaschenhals)
+        </button>
+    </div>
+
+    @if (ActiveTab == "cycle")
+    {
+        <section class="vn-card">
+            <div class="vn-card-header">
+                <h3>CPU &amp; Speicher im Befehlszyklus</h3>
+                <span class="vn-phase-badge">Phase @CurrentPhase / 3: @GetPhaseName(CurrentPhase)</span>
+            </div>
+
+            <div class="vn-diagram">
+                <div class="vn-cpu-box">
+                    <div class="vn-box-title">CPU (Zentraleinheit)</div>
+                    <div class="vn-comp-grid">
+                        <div class="vn-comp @(IsActiveComp("PC") ? "active" : "")">
+                            <div class="vn-comp-name">PC (Program Counter)</div>
+                            <div class="vn-comp-val">@(CurrentPhase >= 1 ? "0x0004" : "0x0000")</div>
+                            <div class="vn-comp-desc">Adresse des nächsten Befehls</div>
+                        </div>
+                        <div class="vn-comp @(IsActiveComp("IR") ? "active" : "")">
+                            <div class="vn-comp-name">IR (Instruction Register)</div>
+                            <div class="vn-comp-val">@(CurrentPhase >= 1 ? "ADD R1, [0x0100]" : "–")</div>
+                            <div class="vn-comp-desc">Aktuell geladener Befehl</div>
+                        </div>
+                        <div class="vn-comp @(IsActiveComp("CU") ? "active" : "")">
+                            <div class="vn-comp-name">Steuerwerk (Control Unit)</div>
+                            <div class="vn-comp-val">@(CurrentPhase == 2 ? "Opcode: ADD" : CurrentPhase == 3 ? "ALU aktiv" : "Fetch")</div>
+                            <div class="vn-comp-desc">Dekodiert &amp; erzeugt Steuersignale</div>
+                        </div>
+                        <div class="vn-comp @(IsActiveComp("ALU") ? "active" : "")">
+                            <div class="vn-comp-name">Rechenwerk (ALU) &amp; Akkumulator</div>
+                            <div class="vn-comp-val">@(CurrentPhase == 3 ? "5 + 7 = 12" : "ACC = 5")</div>
+                            <div class="vn-comp-desc">Arithmetik &amp; Logik</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="vn-bus-strip">
+                    <div class="vn-bus @(CurrentPhase == 1 || CurrentPhase == 3 ? "active" : "")">
+                        <strong>Adressbus:</strong> @(CurrentPhase == 1 ? "0x0000 (Befehlsadresse)" : CurrentPhase == 3 ? "0x0100 (Operandenadresse)" : "inaktiv")
+                    </div>
+                    <div class="vn-bus @(CurrentPhase == 1 || CurrentPhase == 3 ? "active" : "")">
+                        <strong>Datenbus:</strong> @(CurrentPhase == 1 ? "Befehl (ADD)" : CurrentPhase == 3 ? "Datum (7)" : "inaktiv")
+                    </div>
+                    <div class="vn-bus active">
+                        <strong>Steuerbus:</strong> @(CurrentPhase == 1 ? "MEM_READ" : CurrentPhase == 2 ? "DECODE" : CurrentPhase == 3 ? "ALU_ADD / MEM_READ" : "READY")
+                    </div>
+                </div>
+
+                <div class="vn-mem-box @(CurrentPhase == 1 || CurrentPhase == 3 ? "active" : "")">
+                    <div class="vn-box-title">Gemeinsamer Hauptspeicher (RAM)</div>
+                    <div class="vn-mem-rows">
+                        <div class="vn-mem-row @(CurrentPhase == 1 ? "highlight" : "")">
+                            <span><code>0x0000</code> (Programm)</span>
+                            <span><code>ADD R1, [0x0100]</code></span>
+                        </div>
+                        <div class="vn-mem-row @(CurrentPhase == 3 ? "highlight" : "")">
+                            <span><code>0x0100</code> (Daten)</span>
+                            <span><code>7</code></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="vn-explanation">
+                @GetPhaseDescription(CurrentPhase)
+            </div>
+
+            <div class="vn-actions">
+                <button class="vn-btn primary" @onclick="NextPhase">
+                    &#9654; Nächste Phase (@(CurrentPhase >= 3 ? "Reset auf Start" : $"Phase {CurrentPhase + 1}"))
+                </button>
+                <button class="vn-btn" @onclick="() => CurrentPhase = 0">
+                    &#8634; Zurücksetzen
+                </button>
+                <button class="vn-btn accent" @onclick="() => ShowSolution = !ShowSolution">
+                    @(ShowSolution ? "Lösung ausblenden" : "✓ Musterlösung der Übungsaufgabe anzeigen")
+                </button>
+            </div>
+        </section>
+    }
+    else
+    {
+        <section class="vn-card">
+            <div class="vn-card-header">
+                <h3>Von-Neumann-Flaschenhals vs. Harvard-Architektur</h3>
+            </div>
+            <div class="vn-compare-grid">
+                <div class="vn-arch-box">
+                    <h4>Von-Neumann-Architektur</h4>
+                    <ul>
+                        <li><strong>Ein gemeinsamer Speicher</strong> für Befehle und Daten.</li>
+                        <li><strong>Ein gemeinsamer Daten-/Adressbus:</strong> Befehl und Daten können <em>nicht</em> gleichzeitig übertragen werden.</li>
+                        <li><strong>Folge (Von-Neumann-Flaschenhals):</strong> Die Bus-Bandbreite bremst die CPU aus (z. B. Fetch und Execute mit Speicherzugriff blockieren sich gegenseitig).</li>
+                        <li><strong>Einsatz:</strong> PCs, Server, Standard-CPUs (mit Caches zur Abmilderung).</li>
+                    </ul>
+                </div>
+                <div class="vn-arch-box harvard">
+                    <h4>Harvard-Architektur</h4>
+                    <ul>
+                        <li><strong>Getrennte Speicher</strong> für Programm (Flash/ROM) und Daten (SRAM).</li>
+                        <li><strong>Getrennte Bussysteme:</strong> Befehle und Daten können <em>echt parallel</em> im selben Takt übertragen werden.</li>
+                        <li><strong>Vorteil:</strong> Kein Von-Neumann-Flaschenhals, deterministische Echtzeitfähigkeit.</li>
+                        <li><strong>Einsatz:</strong> Mikrocontroller (z. B. ATmega328P / Arduino Uno) &amp; DSPs.</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="vn-actions">
+                <button class="vn-btn accent" @onclick="() => ShowSolution = !ShowSolution">
+                    @(ShowSolution ? "Lösung ausblenden" : "✓ Musterlösung der Übungsaufgabe anzeigen")
+                </button>
+            </div>
+        </section>
+    }
+
+    @if (ShowSolution)
+    {
+        <section class="vn-card vn-solution">
+            <h3>Musterlösung zur Übungsaufgabe (Kapitel 10: Rechnerstrukturen)</h3>
+            <ol>
+                <li><strong>Fetch (Befehl holen):</strong> Der <strong>PC</strong> liefert die Adresse des nächsten Befehls über den <strong>Adressbus</strong>. Der Befehl wird über den <strong>Datenbus</strong> in das <strong>IR</strong> geladen und der <strong>PC</strong> erhöht.</li>
+                <li><strong>Decode (Dekodieren):</strong> Das <strong>Steuerwerk</strong> analysiert den Opcode im <strong>IR</strong> und erzeugt die benötigten Steuersignale.</li>
+                <li><strong>Execute (Ausführen):</strong> Das <strong>Rechenwerk (ALU)</strong> bzw. die Register/Speicherschnittstelle führen die Operation aus.</li>
+                <li><strong>Von-Neumann-Flaschenhals vs. Harvard:</strong> Bei Von-Neumann teilen sich Befehle und Daten einen gemeinsamen Speicher und Bus (serieller Engpass). Die Harvard-Architektur trennt Programmspeicher und Datenspeicher mit eigenen Bussen, sodass Befehls- und Datenzugriff parallel erfolgen können (wie z. B. beim Mikrocontroller ATmega328P / Arduino).</li>
+            </ol>
+        </section>
+    }
+</div>
+
+<style>
+    .vn-container {
+        font-family: system-ui, -apple-system, sans-serif;
+        max-width: 980px;
+        margin: 0 auto;
+        padding: 1.25rem;
+        color: #e2e8f0;
+        background: #0f172a;
+        border-radius: 12px;
+    }
+    .vn-container.is-embedded { padding: 0.75rem; }
+    .vn-kicker {
+        font-size: 0.78rem;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: #38bdf8;
+        font-weight: 600;
+    }
+    .vn-header h2 { margin: 0.25rem 0 0.5rem; color: #f8fafc; font-size: 1.5rem; }
+    .vn-intro { margin: 0 0 1rem; color: #94a3b8; font-size: 0.95rem; }
+    .vn-tabs { display: flex; gap: 0.5rem; margin-bottom: 1rem; flex-wrap: wrap; }
+    .vn-tab {
+        background: #1e293b;
+        color: #cbd5e1;
+        border: 1px solid #334155;
+        padding: 0.45rem 0.9rem;
+        border-radius: 8px;
+        cursor: pointer;
+        font-weight: 600;
+    }
+    .vn-tab.active {
+        background: #0284c7;
+        border-color: #38bdf8;
+        color: #fff;
+    }
+    .vn-card {
+        background: #1e293b;
+        border: 1px solid #334155;
+        border-radius: 10px;
+        padding: 1rem 1.25rem;
+        margin-bottom: 1rem;
+    }
+    .vn-card-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin-bottom: 0.9rem;
+    }
+    .vn-card-header h3 { margin: 0; font-size: 1.05rem; color: #f1f5f9; }
+    .vn-phase-badge {
+        background: #0284c7;
+        color: #fff;
+        font-size: 0.8rem;
+        padding: 0.2rem 0.65rem;
+        border-radius: 999px;
+        font-weight: 600;
+    }
+    .vn-cpu-box, .vn-mem-box {
+        background: #0f172a;
+        border: 1px solid #334155;
+        border-radius: 8px;
+        padding: 0.8rem;
+    }
+    .vn-mem-box.active { border-color: #38bdf8; }
+    .vn-box-title {
+        font-size: 0.82rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: #94a3b8;
+        margin-bottom: 0.6rem;
+        font-weight: 700;
+    }
+    .vn-comp-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+        gap: 0.65rem;
+    }
+    .vn-comp {
+        background: #1e293b;
+        border: 2px solid #334155;
+        border-radius: 8px;
+        padding: 0.6rem 0.75rem;
+        transition: all 0.2s ease;
+    }
+    .vn-comp.active {
+        border-color: #22c55e;
+        background: rgba(34, 197, 94, 0.12);
+    }
+    .vn-comp-name { font-weight: 700; font-size: 0.88rem; color: #f8fafc; }
+    .vn-comp-val { font-family: ui-monospace, monospace; font-size: 0.86rem; color: #38bdf8; margin: 0.2rem 0; }
+    .vn-comp-desc { font-size: 0.75rem; color: #94a3b8; }
+    .vn-bus-strip {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 0.5rem;
+        margin: 0.65rem 0;
+    }
+    .vn-bus {
+        background: #0f172a;
+        border: 1px dashed #475569;
+        border-radius: 6px;
+        padding: 0.4rem 0.65rem;
+        font-size: 0.82rem;
+        color: #94a3b8;
+    }
+    .vn-bus.active {
+        border-style: solid;
+        border-color: #f59e0b;
+        color: #fde68a;
+    }
+    .vn-mem-rows { display: flex; flex-direction: column; gap: 0.35rem; }
+    .vn-mem-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 0.35rem 0.6rem;
+        border-radius: 6px;
+        background: #1e293b;
+        font-size: 0.85rem;
+    }
+    .vn-mem-row.highlight {
+        background: rgba(56, 189, 248, 0.2);
+        border: 1px solid #38bdf8;
+    }
+    .vn-explanation {
+        margin: 0.85rem 0;
+        padding: 0.65rem 0.85rem;
+        background: #0f172a;
+        border-left: 3px solid #38bdf8;
+        border-radius: 4px;
+        font-size: 0.92rem;
+    }
+    .vn-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+    .vn-btn {
+        border: 1px solid #475569;
+        background: #0f172a;
+        color: #e2e8f0;
+        padding: 0.45rem 0.85rem;
+        border-radius: 6px;
+        cursor: pointer;
+        font-weight: 600;
+        font-size: 0.85rem;
+    }
+    .vn-btn.primary { background: #0284c7; border-color: #38bdf8; color: #fff; }
+    .vn-btn.accent { background: #059669; border-color: #34d399; color: #fff; }
+    .vn-compare-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 0.85rem;
+        margin-bottom: 0.85rem;
+    }
+    .vn-arch-box {
+        background: #0f172a;
+        border: 1px solid #475569;
+        border-radius: 8px;
+        padding: 0.85rem 1rem;
+    }
+    .vn-arch-box.harvard { border-color: #22c55e; }
+    .vn-arch-box h4 { margin: 0 0 0.5rem; color: #38bdf8; }
+    .vn-arch-box.harvard h4 { color: #4ade80; }
+    .vn-arch-box ul { margin: 0; padding-left: 1.2rem; font-size: 0.88rem; color: #cbd5e1; }
+    .vn-arch-box li { margin-bottom: 0.35rem; }
+    .vn-solution { border-color: #22c55e; }
+    .vn-solution h3 { margin-top: 0; color: #4ade80; font-size: 1rem; }
+    .vn-solution ol { margin: 0; padding-left: 1.25rem; font-size: 0.9rem; }
+    .vn-solution li { margin-bottom: 0.45rem; }
+</style>
+
+@code {
+    private bool IsEmbed;
+    private bool ShowSolution;
+    private string ActiveTab = "cycle";
+    private int CurrentPhase; // 0 = Start, 1 = Fetch, 2 = Decode, 3 = Execute
+
+    protected override void OnInitialized() => ReadQuery();
+    protected override void OnParametersSet() => ReadQuery();
+
+    private void ReadQuery()
+    {
+        var uri = new Uri(NavigationManager.Uri);
+        var q = uri.Query;
+        IsEmbed = q.Contains("embed=true", StringComparison.OrdinalIgnoreCase);
+        ShowSolution = q.Contains("solution=true", StringComparison.OrdinalIgnoreCase);
+        if (q.Contains("tab=arch", StringComparison.OrdinalIgnoreCase))
+        {
+            ActiveTab = "arch";
+        }
+    }
+
+    private void NextPhase()
+    {
+        CurrentPhase = CurrentPhase >= 3 ? 0 : CurrentPhase + 1;
+    }
+
+    private bool IsActiveComp(string name) => (CurrentPhase, name) switch
+    {
+        (1, "PC") or (1, "IR") => true,
+        (2, "IR") or (2, "CU") => true,
+        (3, "CU") or (3, "ALU") => true,
+        _ => false
+    };
+
+    private static string GetPhaseName(int phase) => phase switch
+    {
+        0 => "Bereit",
+        1 => "Fetch (Befehl holen)",
+        2 => "Decode (Dekodieren)",
+        3 => "Execute (Ausführen)",
+        _ => ""
+    };
+
+    private static string GetPhaseDescription(int phase) => phase switch
+    {
+        0 => "Ausgangszustand: Der Program Counter (PC) zeigt auf die Adresse 0x0000 des nächsten Befehls im Speicher.",
+        1 => "Fetch: Der PC legt 0x0000 auf den Adressbus. Der Speicher liefert den Befehl über den Datenbus in das Instruction Register (IR). Der PC wird auf 0x0004 inkrementiert.",
+        2 => "Decode: Das Steuerwerk (Control Unit) entschlüsselt den Opcode im IR (ADD mit Speicheroperand 0x0100) und bereitet die Steuersignale vor.",
+        3 => "Execute: Das Steuerwerk aktiviert den Speicherlesezugriff für 0x0100 (Wert 7) und die ALU addiert ihn zum Akkumulator (5 + 7 = 12).",
+        _ => ""
+    };
+}
