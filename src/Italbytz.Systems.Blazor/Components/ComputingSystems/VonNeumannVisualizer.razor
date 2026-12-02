@@ -1,4 +1,5 @@
 @namespace Italbytz.Systems.Blazor.Components.ComputingSystems
+@using Italbytz.Systems.Blazor.Components.Common
 @inject NavigationManager NavigationManager
 
 <div class="vn-container @(IsEmbed ? "is-embedded" : "")">
@@ -148,6 +149,20 @@
                 <li><strong>Von-Neumann-Flaschenhals vs. Harvard:</strong> Bei Von-Neumann teilen sich Befehle und Daten einen gemeinsamen Speicher und Bus (serieller Engpass). Die Harvard-Architektur trennt Programmspeicher und Datenspeicher mit eigenen Bussen, sodass Befehls- und Datenzugriff parallel erfolgen können (wie z. B. beim Mikrocontroller ATmega328P / Arduino).</li>
             </ol>
         </section>
+    }
+
+    @if (ActiveTab == "cycle")
+    {
+        <StepPlayerHud CurrentStepIndex="@CurrentPhase"
+                       TotalSteps="4"
+                       ProgressLabel="@($"Phase {CurrentPhase} / 3")"
+                       CanGoPrevious="@(CurrentPhase > 0)"
+                       CanGoNext="@(CurrentPhase < 3)"
+                       IsEmbed="@IsEmbed"
+                       OnStart="() => { CurrentPhase = 0; ShowSolution = false; }"
+                       OnPrevious="() => CurrentPhase = Math.Max(0, CurrentPhase - 1)"
+                       OnNext="() => CurrentPhase = Math.Min(3, CurrentPhase + 1)"
+                       OnEnd="() => { CurrentPhase = 3; ShowSolution = true; }" />
     }
 </div>
 

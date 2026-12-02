@@ -1,4 +1,5 @@
 @namespace Italbytz.Systems.Blazor.Components.ComputingSystems
+@using Italbytz.Systems.Blazor.Components.Common
 @inject NavigationManager NavigationManager
 
 <article class="ur-container @(IsEmbed ? "embed-mode" : "")">
@@ -13,19 +14,6 @@
             </p>
         </div>
     }
-
-    <!-- Standard View Switcher -->
-    <div class="view-switch no-print">
-        <button class="view-btn @(!ShowSolution ? "active" : "")" @onclick="ResetToInteractive">
-            🚀 Interaktiver Simulator
-        </button>
-        @if (Steps.Count > 0)
-        {
-            <button class="view-btn @(ShowSolution ? "active" : "")" @onclick="RevealAllSteps">
-                ✓ Lösung anzeigen
-            </button>
-        }
-    </div>
 
     <!-- Register Visual -->
     <section class="ur-card">
@@ -163,6 +151,18 @@
             </div>
         </section>
     }
+
+    <StepPlayerHud CurrentStepIndex="@CurrentStepIndex"
+                   TotalSteps="@(Steps.Count + 1)"
+                   ProgressLabel="@($"{CurrentStepIndex} / {Steps.Count}")"
+                   CanGoPrevious="@(CurrentStepIndex > 0)"
+                   CanGoNext="@(CurrentStepIndex < Steps.Count)"
+                   IsEmbed="@IsEmbed"
+                   OnStart="ResetToInteractive"
+                   OnPrevious="() => JumpToStep(CurrentStepIndex - 1)"
+                   OnNext="ExecuteNextPlannedStep"
+                   OnEnd="RevealAllSteps"
+                   OnRandom="GenerateRandomExercise" />
 </article>
 
 <style>
@@ -523,6 +523,30 @@
         CurrentStepIndex++;
         CurrentBits = (int[])ComputedStates[CurrentStepIndex].Clone();
         if (CurrentStepIndex > RevealedUpTo) RevealedUpTo = CurrentStepIndex;
+    }
+
+    private void JumpToStep(int targetStep)
+    {
+        var clamped = Math.Clamp(targetStep, 0, Steps.Count);
+        ResetToInteractive();
+        while (CurrentStepIndex < clamped)
+        {
+            ExecuteNextPlannedStep();
+        }
+    }
+
+    private void GenerateRandomExercise()
+    {
+        var rng = Random.Shared;
+        InitialBits = [rng.Next(2), rng.Next(2), rng.Next(2), rng.Next(2)];
+        Steps.Clear();
+        Steps.Add(new StepSpec(0, 1, rng.Next(2), 0, [0, 0, 0, 0]));
+        Steps.Add(new StepSpec(1, 0, 0, rng.Next(2), [0, 0, 0, 0]));
+        Steps.Add(new StepSpec(1, 1, 0, 0, [rng.Next(2), rng.Next(2), rng.Next(2), rng.Next(2)]));
+        Steps.Add(new StepSpec(0, 0, 0, 0, [0, 0, 0, 0]));
+        Steps.Add(new StepSpec(0, 1, rng.Next(2), 0, [0, 0, 0, 0]));
+        RecomputeAllStates();
+        ResetToInteractive();
     }
 
     private void ResetToInteractive()
