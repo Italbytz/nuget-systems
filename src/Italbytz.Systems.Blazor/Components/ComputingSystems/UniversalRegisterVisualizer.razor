@@ -1,18 +1,31 @@
 @namespace Italbytz.Systems.Blazor.Components.ComputingSystems
 @inject NavigationManager NavigationManager
 
-<div class="ur-container @(IsEmbed ? "is-embedded" : "")">
+<article class="ur-container @(IsEmbed ? "embed-mode" : "")">
     @if (!IsEmbed)
     {
-        <header class="ur-header">
-            <span class="ur-kicker">Grundlagen der Informatik &bull; Kapitel 9: Standardschaltwerke</span>
+        <div class="card-heading no-print">
+            <p class="feature-kicker">Grundlagen der Informatik &bull; Kapitel 9: Standardschaltwerke</p>
             <h2>4-Bit-Universalregister (Auffangen &amp; Schieben)</h2>
-            <p class="ur-intro">
+            <p class="feature-intro">
                 Ein Universalregister kombiniert Auffang- und Schieberegister über einen 4:1-Multiplexer vor jedem D-Flipflop.
-                Steuern Sie die Betriebsart über $(s_1, s_0)$ und verfolgen Sie die Zustandsänderung bei jeder Taktflanke.
+                Steuern Sie die Betriebsart über $(s_1, s_0)$ und verfolgen Sie, welches Bit bei Shifts über $D_R$ bzw. $D_L$ nachrückt.
             </p>
-        </header>
+        </div>
     }
+
+    <!-- Standard View Switcher -->
+    <div class="view-switch no-print">
+        <button class="view-btn @(!ShowSolution ? "active" : "")" @onclick="ResetToInteractive">
+            🚀 Interaktiver Simulator
+        </button>
+        @if (Steps.Count > 0)
+        {
+            <button class="view-btn @(ShowSolution ? "active" : "")" @onclick="RevealAllSteps">
+                ✓ Lösung anzeigen
+            </button>
+        }
+    </div>
 
     <!-- Register Visual -->
     <section class="ur-card">
@@ -37,8 +50,8 @@
         </div>
     </section>
 
-    <!-- Interactive Manual Controls -->
-    <section class="ur-card ur-controls">
+    <!-- Interactive Controls -->
+    <section class="ur-card ur-controls no-print">
         <div class="ur-control-row">
             <div class="ur-control-group">
                 <span class="ur-label">Betriebsart (s<sub>1</sub>, s<sub>0</sub>):</span>
@@ -51,10 +64,14 @@
             </div>
 
             <div class="ur-control-group">
-                <span class="ur-label">Serielle Eingänge:</span>
+                <span class="ur-label">Nachrück-Eingänge (Shift):</span>
                 <div class="ur-btn-group">
-                    <button class="ur-toggle @(Dr == 1 ? "on" : "")" @onclick="() => Dr = 1 - Dr">D<sub>R</sub> = @Dr</button>
-                    <button class="ur-toggle @(Dl == 1 ? "on" : "")" @onclick="() => Dl = 1 - Dl">D<sub>L</sub> = @Dl</button>
+                    <button class="ur-toggle @(Dr == 1 ? "on" : "")" @onclick="() => Dr = 1 - Dr" title="Rückt beim Rechtsschieben an Q₃ nach">
+                        D<sub>R</sub> = @Dr
+                    </button>
+                    <button class="ur-toggle @(Dl == 1 ? "on" : "")" @onclick="() => Dl = 1 - Dl" title="Rückt beim Linksschieben an Q₀ nach">
+                        D<sub>L</sub> = @Dl
+                    </button>
                 </div>
             </div>
 
@@ -81,9 +98,6 @@
                 <button class="ur-action-btn accent" @onclick="ExecuteNextPlannedStep" disabled="@(CurrentStepIndex >= Steps.Count)">
                     &#9654; Nächster Aufgabentakt (@(Math.Min(CurrentStepIndex + 1, Steps.Count))/@Steps.Count)
                 </button>
-                <button class="ur-action-btn" @onclick="RevealAllSteps">
-                    &#10003; Lösung anzeigen (Alle Takte)
-                </button>
             }
             <button class="ur-action-btn" @onclick="ResetToInit">
                 &#8634; Zurücksetzen (@FormatBits(InitialBits))
@@ -108,8 +122,8 @@
                             <th>s<sub>1</sub></th>
                             <th>s<sub>0</sub></th>
                             <th>Betriebsart</th>
-                            <th>D<sub>R</sub></th>
-                            <th>D<sub>L</sub></th>
+                            <th>D<sub>R</sub> (links &rarr; Q<sub>3</sub>)</th>
+                            <th>D<sub>L</sub> (rechts &rarr; Q<sub>0</sub>)</th>
                             <th>d<sub>3</sub>d<sub>2</sub>d<sub>1</sub>d<sub>0</sub></th>
                             <th>Register Q<sub>3</sub>Q<sub>2</sub>Q<sub>1</sub>Q<sub>0</sub></th>
                         </tr>
@@ -149,48 +163,77 @@
             </div>
         </section>
     }
-</div>
+</article>
 
 <style>
     .ur-container {
-        font-family: system-ui, -apple-system, sans-serif;
-        max-width: 980px;
+        display: flex;
+        flex-direction: column;
+        gap: 1.25rem;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        color: var(--text-color, #1e293b);
+        width: 100%;
+        max-width: 1080px;
         margin: 0 auto;
-        padding: 1.25rem;
-        color: #e2e8f0;
-        background: #0f172a;
-        border-radius: 12px;
+        padding: 0.5rem 0 2.5rem;
     }
-    .ur-container.is-embedded {
-        padding: 0.75rem;
-        border-radius: 8px;
+    .ur-container.embed-mode {
+        padding: 0.5rem;
     }
-    .ur-header {
-        margin-bottom: 1.25rem;
+    .card-heading {
+        border-bottom: 1px solid var(--border-color, #e2e8f0);
+        padding-bottom: 1rem;
     }
-    .ur-kicker {
-        font-size: 0.78rem;
+    .feature-kicker {
+        font-size: 0.85rem;
+        font-weight: 700;
         text-transform: uppercase;
-        letter-spacing: 0.08em;
-        color: #38bdf8;
-        font-weight: 600;
+        letter-spacing: 0.05em;
+        color: #8b5cf6;
+        margin: 0 0 0.25rem 0;
     }
-    .ur-header h2 {
-        margin: 0.25rem 0 0.5rem;
-        color: #f8fafc;
-        font-size: 1.5rem;
+    .card-heading h2 {
+        font-size: 1.6rem;
+        font-weight: 800;
+        margin: 0 0 0.5rem 0;
+        color: var(--heading-color, #0f172a);
     }
-    .ur-intro {
-        margin: 0;
-        color: #94a3b8;
+    .feature-intro {
         font-size: 0.95rem;
+        color: var(--muted-color, #64748b);
+        line-height: 1.5;
+        margin: 0;
+    }
+    .view-switch {
+        display: flex;
+        gap: 0.5rem;
+        background: var(--bg-surface-subtle, #f1f5f9);
+        padding: 0.35rem;
+        border-radius: 0.5rem;
+        border: 1px solid var(--border-color, #e2e8f0);
+        width: fit-content;
+    }
+    .view-btn {
+        background: transparent;
+        border: none;
+        padding: 0.5rem 1rem;
+        border-radius: 0.375rem;
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: var(--muted-color, #64748b);
+        cursor: pointer;
+    }
+    .view-btn.active {
+        background: #ffffff;
+        color: #0f172a;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
     }
     .ur-card {
-        background: #1e293b;
-        border: 1px solid #334155;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
         border-radius: 10px;
         padding: 1rem 1.25rem;
-        margin-bottom: 1rem;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
     }
     .ur-card-header {
         display: flex;
@@ -203,22 +246,22 @@
     .ur-card-header h3 {
         margin: 0;
         font-size: 1.05rem;
-        color: #f1f5f9;
+        color: #0f172a;
         display: flex;
         align-items: center;
         gap: 0.5rem;
     }
     .ur-badge {
         background: #0284c7;
-        color: #fff;
+        color: #ffffff;
         font-size: 0.75rem;
         padding: 0.15rem 0.55rem;
         border-radius: 999px;
     }
     .ur-mode-pill {
-        background: #0f172a;
-        border: 1px solid #38bdf8;
-        color: #38bdf8;
+        background: #f0f9ff;
+        border: 1px solid #bae6fd;
+        color: #0369a1;
         font-size: 0.85rem;
         font-weight: 600;
         padding: 0.25rem 0.75rem;
@@ -230,32 +273,30 @@
         gap: 0.85rem;
     }
     .ur-ff-box {
-        background: #0f172a;
-        border: 2px solid #475569;
+        background: #f8fafc;
+        border: 2px solid #cbd5e1;
         border-radius: 10px;
         padding: 0.75rem;
         text-align: center;
         transition: all 0.18s ease;
     }
     .ur-ff-box.is-one {
-        border-color: #22c55e;
-        box-shadow: 0 0 12px rgba(34, 197, 94, 0.18);
-    }
-    .ur-ff-box.is-zero {
-        border-color: #475569;
+        border-color: #16a34a;
+        background: #f0fdf4;
     }
     .ur-mux-tag {
         font-size: 0.75rem;
-        color: #38bdf8;
-        background: rgba(56, 189, 248, 0.12);
+        color: #0369a1;
+        background: #e0f2fe;
         border-radius: 4px;
         padding: 0.15rem 0.35rem;
         margin-bottom: 0.4rem;
         font-family: ui-monospace, monospace;
+        font-weight: 600;
     }
     .ur-ff-label {
         font-weight: 600;
-        color: #cbd5e1;
+        color: #334155;
         font-size: 0.9rem;
     }
     .ur-ff-val {
@@ -263,10 +304,10 @@
         font-weight: 800;
         font-family: ui-monospace, monospace;
         margin: 0.2rem 0;
-        color: #f8fafc;
+        color: #0f172a;
     }
     .ur-ff-box.is-one .ur-ff-val {
-        color: #4ade80;
+        color: #15803d;
     }
     .ur-ff-sub {
         font-size: 0.72rem;
@@ -285,7 +326,7 @@
     }
     .ur-label {
         font-size: 0.8rem;
-        color: #94a3b8;
+        color: #475569;
         font-weight: 600;
     }
     .ur-btn-group {
@@ -294,41 +335,41 @@
         gap: 0.35rem;
     }
     .ur-btn, .ur-toggle, .ur-action-btn {
-        border: 1px solid #475569;
-        background: #0f172a;
-        color: #e2e8f0;
+        border: 1px solid #cbd5e1;
+        background: #f8fafc;
+        color: #1e293b;
         padding: 0.38rem 0.7rem;
         border-radius: 6px;
         cursor: pointer;
         font-size: 0.84rem;
-        font-weight: 500;
+        font-weight: 600;
     }
     .ur-btn.active {
         background: #0284c7;
-        border-color: #38bdf8;
-        color: #fff;
+        border-color: #0284c7;
+        color: #ffffff;
     }
     .ur-toggle.on {
         background: #16a34a;
-        border-color: #4ade80;
-        color: #fff;
+        border-color: #15803d;
+        color: #ffffff;
     }
     .ur-actions {
         display: flex;
         flex-wrap: wrap;
         gap: 0.5rem;
-        padding-top: 0.5rem;
-        border-top: 1px solid #334155;
+        padding-top: 0.75rem;
+        border-top: 1px solid #e2e8f0;
     }
     .ur-action-btn.primary {
         background: #0284c7;
-        border-color: #38bdf8;
-        color: #fff;
+        border-color: #0284c7;
+        color: #ffffff;
     }
     .ur-action-btn.accent {
         background: #059669;
-        border-color: #34d399;
-        color: #fff;
+        border-color: #059669;
+        color: #ffffff;
     }
     .ur-action-btn:disabled {
         opacity: 0.45;
@@ -344,19 +385,20 @@
     }
     .ur-table th, .ur-table td {
         padding: 0.5rem 0.65rem;
-        border-bottom: 1px solid #334155;
+        border-bottom: 1px solid #e2e8f0;
         text-align: center;
     }
     .ur-table th {
-        color: #94a3b8;
+        color: #475569;
+        background: #f8fafc;
         font-weight: 600;
         font-size: 0.82rem;
     }
     .ur-table tr.is-current {
-        background: rgba(56, 189, 248, 0.14);
+        background: #e0f2fe;
     }
     .ur-table tr.is-done {
-        background: rgba(34, 197, 94, 0.06);
+        background: #f0fdf4;
     }
     .mono {
         font-family: ui-monospace, monospace;
@@ -365,14 +407,14 @@
         font-weight: 700;
     }
     .revealed {
-        color: #4ade80;
+        color: #15803d;
     }
     .hidden-val {
-        color: #64748b;
+        color: #94a3b8;
     }
     .ur-init-tag {
         font-size: 0.85rem;
-        color: #cbd5e1;
+        color: #475569;
     }
 </style>
 
@@ -394,15 +436,8 @@
     private int CurrentStepIndex;
     private int RevealedUpTo;
 
-    protected override void OnInitialized()
-    {
-        LoadFromQueryOrDefault();
-    }
-
-    protected override void OnParametersSet()
-    {
-        LoadFromQueryOrDefault();
-    }
+    protected override void OnInitialized() => LoadFromQueryOrDefault();
+    protected override void OnParametersSet() => LoadFromQueryOrDefault();
 
     private void LoadFromQueryOrDefault()
     {
@@ -423,21 +458,17 @@
             foreach (var raw in stepsStr.Split(';', StringSplitOptions.RemoveEmptyEntries))
             {
                 var parsed = ParseStep(raw);
-                if (parsed != null)
-                {
-                    Steps.Add(parsed);
-                }
+                if (parsed != null) Steps.Add(parsed);
             }
         }
 
         if (Steps.Count == 0)
         {
-            // Default pedagogical sequence covering all 4 modes
-            Steps.Add(new StepSpec(0, 1, 1, 0, [0, 0, 0, 0])); // Schieben rechts mit D_R=1
-            Steps.Add(new StepSpec(1, 0, 0, 0, [0, 0, 0, 0])); // Schieben links mit D_L=0
-            Steps.Add(new StepSpec(1, 1, 0, 0, [1, 0, 1, 0])); // Paralleles Laden (0101)
-            Steps.Add(new StepSpec(0, 0, 0, 0, [0, 0, 0, 0])); // Halten
-            Steps.Add(new StepSpec(0, 1, 0, 0, [0, 0, 0, 0])); // Schieben rechts mit D_R=0
+            Steps.Add(new StepSpec(0, 1, 1, 0, [0, 0, 0, 0]));
+            Steps.Add(new StepSpec(1, 0, 0, 0, [0, 0, 0, 0]));
+            Steps.Add(new StepSpec(1, 1, 0, 0, [1, 0, 1, 0]));
+            Steps.Add(new StepSpec(0, 0, 0, 0, [0, 0, 0, 0]));
+            Steps.Add(new StepSpec(0, 1, 0, 0, [0, 0, 0, 0]));
         }
 
         RecomputeAllStates();
@@ -462,22 +493,17 @@
 
     private static int[] ApplyStep(int[] state, StepSpec step)
     {
-        // state[0]=Q0 (LSB), state[3]=Q3 (MSB)
         return (step.S1, step.S0) switch
         {
             (0, 0) => (int[])state.Clone(),
-            (0, 1) => [state[1], state[2], state[3], step.Dr], // Rechts: Q3<-DR, Q2<-Q3, Q1<-Q2, Q0<-Q1
-            (1, 0) => [step.Dl, state[0], state[1], state[2]], // Links:  Q3<-Q2, Q2<-Q1, Q1<-Q0, Q0<-DL
-            (1, 1) => (int[])step.Parallel.Clone(),            // Laden:  Qi<-di
+            (0, 1) => [state[1], state[2], state[3], step.Dr],
+            (1, 0) => [step.Dl, state[0], state[1], state[2]],
+            (1, 1) => (int[])step.Parallel.Clone(),
             _ => (int[])state.Clone()
         };
     }
 
-    private void SetMode(int s1, int s0)
-    {
-        S1 = s1;
-        S0 = s0;
-    }
+    private void SetMode(int s1, int s0) { S1 = s1; S0 = s0; }
 
     private void TriggerManualClock()
     {
@@ -496,20 +522,21 @@
         ParallelIn = (int[])step.Parallel.Clone();
         CurrentStepIndex++;
         CurrentBits = (int[])ComputedStates[CurrentStepIndex].Clone();
-        if (CurrentStepIndex > RevealedUpTo)
-        {
-            RevealedUpTo = CurrentStepIndex;
-        }
+        if (CurrentStepIndex > RevealedUpTo) RevealedUpTo = CurrentStepIndex;
+    }
+
+    private void ResetToInteractive()
+    {
+        ShowSolution = false;
+        ResetToInit();
     }
 
     private void RevealAllSteps()
     {
+        ShowSolution = true;
         RevealedUpTo = Steps.Count;
         CurrentStepIndex = Steps.Count;
-        if (ComputedStates.Count > 0)
-        {
-            CurrentBits = (int[])ComputedStates[^1].Clone();
-        }
+        if (ComputedStates.Count > 0) CurrentBits = (int[])ComputedStates[^1].Clone();
         if (Steps.Count > 0)
         {
             var last = Steps[^1];
@@ -555,32 +582,22 @@
         _ => ""
     };
 
-    private static string GetMuxSourceLabel(int bitIdx, int s1, int s0) => (s1, s0) switch
+    private string GetMuxSourceLabel(int bitIdx, int s1, int s0) => (s1, s0) switch
     {
         (0, 0) => $"Q_{bitIdx}",
-        (0, 1) => bitIdx == 3 ? "D_R" : $"Q_{bitIdx + 1}",
-        (1, 0) => bitIdx == 0 ? "D_L" : $"Q_{bitIdx - 1}",
-        (1, 1) => $"d_{bitIdx}",
+        (0, 1) => bitIdx == 3 ? $"D_R={Dr}" : $"Q_{bitIdx + 1}",
+        (1, 0) => bitIdx == 0 ? $"D_L={Dl}" : $"Q_{bitIdx - 1}",
+        (1, 1) => $"d_{bitIdx}={ParallelIn[bitIdx]}",
         _ => ""
     };
 
-    // Bit array index: 0=LSB(Q0), 3=MSB(Q3). Display order: MSB..LSB (Q3 Q2 Q1 Q0)
     private static string FormatBits(int[] bits) => $"{bits[3]}{bits[2]}{bits[1]}{bits[0]}";
 
     private static int[] ParseBits(string raw, int[] fallback)
     {
         var clean = raw.Trim();
-        if (clean.Length != 4 || clean.Any(c => c != '0' && c != '1'))
-        {
-            return fallback;
-        }
-        return
-        [
-            clean[3] - '0', // Q0
-            clean[2] - '0', // Q1
-            clean[1] - '0', // Q2
-            clean[0] - '0'  // Q3
-        ];
+        if (clean.Length != 4 || clean.Any(c => c != '0' && c != '1')) return fallback;
+        return [clean[3] - '0', clean[2] - '0', clean[1] - '0', clean[0] - '0'];
     }
 
     private static StepSpec? ParseStep(string raw)
@@ -591,9 +608,7 @@
         var s0 = parts[0][1] == '1' ? 1 : 0;
         var dr = parts.Length > 1 && parts[1] == "1" ? 1 : 0;
         var dl = parts.Length > 2 && parts[2] == "1" ? 1 : 0;
-        var parallel = parts.Length > 3
-            ? ParseBits(parts[3], [0, 0, 0, 0])
-            : [0, 0, 0, 0];
+        var parallel = parts.Length > 3 ? ParseBits(parts[3], [0, 0, 0, 0]) : [0, 0, 0, 0];
         return new StepSpec(s1, s0, dr, dl, parallel);
     }
 
@@ -606,9 +621,7 @@
             var idx = pair.IndexOf('=');
             if (idx > 0)
             {
-                var k = Uri.UnescapeDataString(pair[..idx]);
-                var v = Uri.UnescapeDataString(pair[(idx + 1)..]);
-                result[k] = v;
+                result[Uri.UnescapeDataString(pair[..idx])] = Uri.UnescapeDataString(pair[(idx + 1)..]);
             }
         }
         return result;
