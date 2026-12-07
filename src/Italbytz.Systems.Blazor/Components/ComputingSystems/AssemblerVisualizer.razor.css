@@ -705,163 +705,16 @@
 }
 
 /* ========================================================================= */
-/* EMBED MODE (Reveal.js Full Canvas Dark Theme)                             */
+/* EMBED MODE (Reveal.js Light Theme)                                        */
 /* ========================================================================= */
 .assembler-container.embed-mode {
     max-width: 100%;
-    background: #0b0f19;
-    color: #f1f5f9;
     padding: 0.5rem;
     gap: 0.75rem;
 }
 
 .assembler-container.embed-mode .controls-panel {
-    background: #111827;
-    border-color: #1f2937;
     padding: 0.75rem;
-}
-
-.assembler-container.embed-mode .action-btn {
-    background: #1f2937;
-    border-color: #374151;
-    color: #f1f5f9;
-}
-
-.assembler-container.embed-mode .action-btn:hover:not(:disabled) {
-    background: #374151;
-}
-
-.assembler-container.embed-mode .preset-btn {
-    background: #1f2937;
-    border-color: #374151;
-    color: #cbd5e1;
-}
-
-.assembler-container.embed-mode .preset-btn.active {
-    background: #3730a3;
-    border-color: #6366f1;
-    color: #ffffff;
-}
-
-.assembler-container.embed-mode .speed-select {
-    background: #1f2937;
-    border-color: #374151;
-    color: #f1f5f9;
-}
-
-.assembler-container.embed-mode .panel-card {
-    background: #111827;
-    border-color: #1f2937;
-}
-
-.assembler-container.embed-mode .panel-header {
-    background: #1e293b;
-    border-bottom-color: #334155;
-}
-
-.assembler-container.embed-mode .panel-title {
-    color: #f8fafc;
-}
-
-.assembler-container.embed-mode .code-line:hover {
-    background: #1e293b;
-}
-
-.assembler-container.embed-mode .code-line.active-line {
-    background: #1e1e38;
-    border-left-color: #818cf8;
-}
-
-.assembler-container.embed-mode .code-line.next-line {
-    background: #2e1065;
-    border-left-color: #c084fc;
-}
-
-.assembler-container.embed-mode .code-line.next-line .args-token {
-    color: #f3e8ff;
-}
-
-.assembler-container.embed-mode .args-token {
-    color: #f1f5f9;
-}
-
-.assembler-container.embed-mode .op-token {
-    color: #818cf8;
-}
-
-.assembler-container.embed-mode .explainer-formula-box {
-    background: #1f2937;
-    border-color: #374151;
-}
-
-.assembler-container.embed-mode .formula-code {
-    color: #a5b4fc;
-}
-
-.assembler-container.embed-mode .formula-result {
-    color: #f8fafc;
-}
-
-.assembler-container.embed-mode .target-name {
-    color: #38bdf8;
-}
-
-.assembler-container.embed-mode .explainer-text {
-    color: #e2e8f0;
-}
-
-.assembler-container.embed-mode .bitwise-breakdown-box {
-    background: #1e293b;
-    border-color: #334155;
-}
-
-.assembler-container.embed-mode .bit-val {
-    color: #f8fafc;
-}
-
-.assembler-container.embed-mode .ready-title {
-    color: #f8fafc;
-}
-
-.assembler-container.embed-mode .ready-desc {
-    color: #cbd5e1;
-}
-
-.assembler-container.embed-mode .register-card {
-    background: #1e293b;
-    border-color: #334155;
-}
-
-.assembler-container.embed-mode .register-card.modified-card {
-    background: #064e3b;
-    border-color: #10b981;
-}
-
-.assembler-container.embed-mode .reg-name {
-    color: #f8fafc;
-}
-
-.assembler-container.embed-mode .val-num.dec { color: #f8fafc; }
-.assembler-container.embed-mode .val-num.bin { color: #a5b4fc; }
-.assembler-container.embed-mode .val-num.hex { color: #fbbf24; }
-
-.assembler-container.embed-mode .sim-trace-table th,
-.assembler-container.embed-mode .sim-trace-table td {
-    border-color: #334155;
-}
-
-.assembler-container.embed-mode .sim-trace-table tr.active-trace-row,
-.assembler-container.embed-mode .sim-trace-table tr.active-trace-row td {
-    background: #1e293b;
-}
-
-.assembler-container.embed-mode .sim-trace-table td.td-instr {
-    color: #f8fafc;
-}
-
-.assembler-container.embed-mode .trace-cell.cell-modified {
-    background: #064e3b !important;
-    color: #a7f3d0 !important;
 }
 
 /* ========================================================================= */
