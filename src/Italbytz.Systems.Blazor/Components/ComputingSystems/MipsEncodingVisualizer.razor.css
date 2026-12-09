@@ -171,6 +171,19 @@
     gap: 0.75rem;
 }
 
+.field-span-2 {
+    grid-column: span 2;
+}
+
+.format-badge {
+    font-size: 0.78rem;
+    font-weight: 700;
+    background: #eef2ff;
+    color: #4f46e5;
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+}
+
 .result-banner {
     margin-top: 0.9rem;
     padding: 0.75rem 1rem;
@@ -201,8 +214,19 @@
 
 .bitfields-row {
     display: grid;
-    grid-template-columns: 6fr 5fr 5fr 16fr;
     gap: 0.5rem;
+}
+
+.bitfields-row.i-format {
+    grid-template-columns: 6fr 5fr 5fr 16fr;
+}
+
+.bitfields-row.r-format {
+    grid-template-columns: 6fr 5fr 5fr 5fr 5fr 6fr;
+}
+
+.bitfields-row.j-format {
+    grid-template-columns: 6fr 26fr;
 }
 
 .bitfield-box {
@@ -215,6 +239,8 @@
 .bf-op { background: #eef2ff; border-color: #c7d2fe; }
 .bf-rs { background: #ecfeff; border-color: #a5f3fc; }
 .bf-rt { background: #f0fdf4; border-color: #bbf7d0; }
+.bf-rd { background: #fdf2f8; border-color: #fbcfe8; }
+.bf-shamt { background: #f5f3ff; border-color: #ddd6fe; }
 .bf-imm { background: #fefce8; border-color: #fde68a; }
 
 .bf-title {

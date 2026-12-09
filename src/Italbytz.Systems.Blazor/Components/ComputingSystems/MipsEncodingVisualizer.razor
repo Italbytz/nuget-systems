@@ -6,11 +6,10 @@
     @if (!IsEmbed)
     {
         <div class="card-heading">
-            <p class="feature-kicker">Grundlagen der Informatik &bull; Befehlsformat</p>
-            <h2>MIPS I-Format Decoder &amp; Encoder</h2>
+            <p class="feature-kicker">Grundlagen der Informatik &bull; Befehlsformate</p>
+            <h2>MIPS Decoder &amp; Encoder (R-, I- und J-Format)</h2>
             <p class="feature-intro">
-                Interaktive Umwandlung zwischen 32-Bit-Maschinencode (Hex/Binär) und MIPS-Assembler im I-Format
-                (<code class="mono bold">Opcode | Src1 | Dest | Immediate</code>).
+                Interaktive Umwandlung zwischen 32-Bit-Maschinencode (Hex/Binär) und MIPS-Assembler für alle gängigen Befehle im R-, I- und J-Format.
             </p>
         </div>
     }
@@ -30,9 +29,11 @@
     {
         <div class="controls-panel">
             <div class="preset-group">
-                <span class="preset-label">Aufgabe 3:</span>
+                <span class="preset-label">Beispiele:</span>
                 <button class="preset-btn" @onclick='() => LoadHex("0x20050007")'>3a) 0x20050007</button>
-                <button class="preset-btn" @onclick='() => LoadFields("ori", 5, 6, 3)'>3b) ori $6, $5, 3</button>
+                <button class="preset-btn" @onclick='() => LoadIFormat(13, 5, 6, 3)'>3b) ori $6, $5, 3</button>
+                <button class="preset-btn" @onclick='() => LoadRFormat(32, 3, 4, 5, 0)'>R: add $5, $3, $4</button>
+                <button class="preset-btn" @onclick='() => LoadJFormat(2, 0x00100000)'>J: j 0x00100000</button>
             </div>
         </div>
 
@@ -40,12 +41,11 @@
             <div class="panel-card">
                 <div class="panel-header">
                     <h3>Hex-Eingabe (Disassembly)</h3>
+                    <span class="format-badge mono">@FormatLabel</span>
                 </div>
                 <div class="panel-body">
                     <label class="field-label" for="hexInput">32-Bit-Befehlswort (Hex):</label>
-                    <div class="hex-row">
-                        <input id="hexInput" class="text-input mono" value="@HexInput" @oninput="OnHexInput" placeholder="0x20050007" />
-                    </div>
+                    <input id="hexInput" class="text-input mono" value="@HexInput" @oninput="OnHexInput" placeholder="0x20050007" />
                     @if (!string.IsNullOrEmpty(ParseError))
                     {
                         <div class="error-msg">@ParseError</div>
@@ -62,61 +62,156 @@
                     <h3>Felder bearbeiten (Encoding)</h3>
                 </div>
                 <div class="panel-body fields-grid">
-                    <div>
-                        <label class="field-label" for="opSel">Opcode (6 Bit)</label>
-                        <select id="opSel" class="select-input mono" value="@SelectedOpcode" @onchange="OnOpcodeChanged">
-                            <option value="8">addi (001000)</option>
-                            <option value="13">ori (001101)</option>
-                            <option value="35">lw (100011)</option>
-                            <option value="43">sw (101011)</option>
-                            <option value="12">andi (001100)</option>
-                            <option value="14">xori (001110)</option>
+                    <div class="field-span-2">
+                        <label class="field-label" for="instrSel">Befehl</label>
+                        <select id="instrSel" class="select-input mono" value="@SelectedInstructionKey" @onchange="OnInstructionChanged">
+                            <optgroup label="I-Format">
+                                @foreach (var op in IFormatOps)
+                                {
+                                    <option value="I:@op.Key">@op.Value (opcode @ToBits(op.Key, 6))</option>
+                                }
+                            </optgroup>
+                            <optgroup label="R-Format (opcode 000000)">
+                                @foreach (var fn in RFormatFuncts)
+                                {
+                                    <option value="R:@fn.Key">@fn.Value (funct @ToBits(fn.Key, 6))</option>
+                                }
+                            </optgroup>
+                            <optgroup label="J-Format">
+                                @foreach (var jp in JFormatOps)
+                                {
+                                    <option value="J:@jp.Key">@jp.Value (opcode @ToBits(jp.Key, 6))</option>
+                                }
+                            </optgroup>
                         </select>
                     </div>
-                    <div>
-                        <label class="field-label" for="rsInput">Src1 / rs (0..31)</label>
-                        <input id="rsInput" type="number" min="0" max="31" class="text-input mono" value="@Rs" @oninput="OnRsChanged" />
-                    </div>
-                    <div>
-                        <label class="field-label" for="rtInput">Dest / rt (0..31)</label>
-                        <input id="rtInput" type="number" min="0" max="31" class="text-input mono" value="@Rt" @oninput="OnRtChanged" />
-                    </div>
-                    <div>
-                        <label class="field-label" for="immInput">Immediate (0..65535)</label>
-                        <input id="immInput" type="number" min="0" max="65535" class="text-input mono" value="@Imm" @oninput="OnImmChanged" />
-                    </div>
+
+                    @if (CurrentFormat == MipsFormat.R)
+                    {
+                        <div>
+                            <label class="field-label" for="rsInput">rs (0..31)</label>
+                            <input id="rsInput" type="number" min="0" max="31" class="text-input mono" value="@Rs" @oninput="OnRsChanged" />
+                        </div>
+                        <div>
+                            <label class="field-label" for="rtInput">rt (0..31)</label>
+                            <input id="rtInput" type="number" min="0" max="31" class="text-input mono" value="@Rt" @oninput="OnRtChanged" />
+                        </div>
+                        <div>
+                            <label class="field-label" for="rdInput">rd (0..31)</label>
+                            <input id="rdInput" type="number" min="0" max="31" class="text-input mono" value="@Rd" @oninput="OnRdChanged" />
+                        </div>
+                        <div>
+                            <label class="field-label" for="shamtInput">shamt (0..31)</label>
+                            <input id="shamtInput" type="number" min="0" max="31" class="text-input mono" value="@Shamt" @oninput="OnShamtChanged" />
+                        </div>
+                    }
+                    else if (CurrentFormat == MipsFormat.I)
+                    {
+                        <div>
+                            <label class="field-label" for="rsInput">Src1 / rs (0..31)</label>
+                            <input id="rsInput" type="number" min="0" max="31" class="text-input mono" value="@Rs" @oninput="OnRsChanged" />
+                        </div>
+                        <div>
+                            <label class="field-label" for="rtInput">Dest / rt (0..31)</label>
+                            <input id="rtInput" type="number" min="0" max="31" class="text-input mono" value="@Rt" @oninput="OnRtChanged" />
+                        </div>
+                        <div class="field-span-2">
+                            <label class="field-label" for="immInput">Immediate (0..65535)</label>
+                            <input id="immInput" type="number" min="0" max="65535" class="text-input mono" value="@Imm" @oninput="OnImmChanged" />
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="field-span-2">
+                            <label class="field-label" for="targetInput">Target Address (26 Bit, Hex)</label>
+                            <input id="targetInput" class="text-input mono" value="0x@(Target.ToString("X7"))" @oninput="OnTargetChanged" />
+                        </div>
+                    }
                 </div>
             </div>
         </div>
 
         <div class="panel-card">
             <div class="panel-header">
-                <h3>32-Bit I-Format Aufschlüsselung</h3>
+                <h3>32-Bit @FormatLabel Aufschlüsselung</h3>
                 <span class="mono bold blue">0x@(Word.ToString("X8"))</span>
             </div>
             <div class="panel-body">
-                <div class="bitfields-row">
-                    <div class="bitfield-box bf-op">
-                        <div class="bf-title">Opcode (6 Bit)</div>
-                        <div class="bf-bits mono">@ToBits(SelectedOpcode, 6)</div>
-                        <div class="bf-val mono">@OpcodeName</div>
+                @if (CurrentFormat == MipsFormat.R)
+                {
+                    <div class="bitfields-row r-format">
+                        <div class="bitfield-box bf-op">
+                            <div class="bf-title">Opcode (6 Bit)</div>
+                            <div class="bf-bits mono">@ToBits(Opcode, 6)</div>
+                            <div class="bf-val mono">R-Format</div>
+                        </div>
+                        <div class="bitfield-box bf-rs">
+                            <div class="bf-title">rs (5 Bit)</div>
+                            <div class="bf-bits mono">@ToBits(Rs, 5)</div>
+                            <div class="bf-val mono">$@Rs</div>
+                        </div>
+                        <div class="bitfield-box bf-rt">
+                            <div class="bf-title">rt (5 Bit)</div>
+                            <div class="bf-bits mono">@ToBits(Rt, 5)</div>
+                            <div class="bf-val mono">$@Rt</div>
+                        </div>
+                        <div class="bitfield-box bf-rd">
+                            <div class="bf-title">rd (5 Bit)</div>
+                            <div class="bf-bits mono">@ToBits(Rd, 5)</div>
+                            <div class="bf-val mono">$@Rd</div>
+                        </div>
+                        <div class="bitfield-box bf-shamt">
+                            <div class="bf-title">shamt (5 Bit)</div>
+                            <div class="bf-bits mono">@ToBits(Shamt, 5)</div>
+                            <div class="bf-val mono">@Shamt</div>
+                        </div>
+                        <div class="bitfield-box bf-imm">
+                            <div class="bf-title">funct (6 Bit)</div>
+                            <div class="bf-bits mono">@ToBits(Funct, 6)</div>
+                            <div class="bf-val mono">@RName</div>
+                        </div>
                     </div>
-                    <div class="bitfield-box bf-rs">
-                        <div class="bf-title">Src1 / rs (5 Bit)</div>
-                        <div class="bf-bits mono">@ToBits(Rs, 5)</div>
-                        <div class="bf-val mono">$@Rs</div>
+                }
+                else if (CurrentFormat == MipsFormat.I)
+                {
+                    <div class="bitfields-row i-format">
+                        <div class="bitfield-box bf-op">
+                            <div class="bf-title">Opcode (6 Bit)</div>
+                            <div class="bf-bits mono">@ToBits(Opcode, 6)</div>
+                            <div class="bf-val mono">@IName</div>
+                        </div>
+                        <div class="bitfield-box bf-rs">
+                            <div class="bf-title">Src1 / rs (5 Bit)</div>
+                            <div class="bf-bits mono">@ToBits(Rs, 5)</div>
+                            <div class="bf-val mono">$@Rs</div>
+                        </div>
+                        <div class="bitfield-box bf-rt">
+                            <div class="bf-title">Dest / rt (5 Bit)</div>
+                            <div class="bf-bits mono">@ToBits(Rt, 5)</div>
+                            <div class="bf-val mono">$@Rt</div>
+                        </div>
+                        <div class="bitfield-box bf-imm">
+                            <div class="bf-title">Immediate (16 Bit)</div>
+                            <div class="bf-bits mono">@ToBits(Imm, 16)</div>
+                            <div class="bf-val mono">@Imm (0x@(Imm.ToString("X4")))</div>
+                        </div>
                     </div>
-                    <div class="bitfield-box bf-rt">
-                        <div class="bf-title">Dest / rt (5 Bit)</div>
-                        <div class="bf-bits mono">@ToBits(Rt, 5)</div>
-                        <div class="bf-val mono">$@Rt</div>
+                }
+                else
+                {
+                    <div class="bitfields-row j-format">
+                        <div class="bitfield-box bf-op">
+                            <div class="bf-title">Opcode (6 Bit)</div>
+                            <div class="bf-bits mono">@ToBits(Opcode, 6)</div>
+                            <div class="bf-val mono">@JName</div>
+                        </div>
+                        <div class="bitfield-box bf-imm">
+                            <div class="bf-title">Target Address (26 Bit)</div>
+                            <div class="bf-bits mono">@ToBits(Target, 26)</div>
+                            <div class="bf-val mono">0x@(Target.ToString("X7"))</div>
+                        </div>
                     </div>
-                    <div class="bitfield-box bf-imm">
-                        <div class="bf-title">Immediate (16 Bit)</div>
-                        <div class="bf-bits mono">@ToBits(Imm, 16)</div>
-                        <div class="bf-val mono">@Imm (0x@(Imm.ToString("X4")))</div>
-                    </div>
-                </div>
+                }
             </div>
         </div>
     }
@@ -154,40 +249,126 @@
 
 @code {
     private enum ViewMode { Simulator, Solution }
+    private enum MipsFormat { R, I, J }
 
     private ViewMode ActiveView { get; set; } = ViewMode.Simulator;
     private bool IsEmbed { get; set; }
 
     private string HexInput { get; set; } = "0x20050007";
     private string ParseError { get; set; } = "";
-    private int SelectedOpcode { get; set; } = 8;
+    private int Opcode { get; set; } = 8;
     private int Rs { get; set; } = 0;
     private int Rt { get; set; } = 5;
+    private int Rd { get; set; } = 0;
+    private int Shamt { get; set; } = 0;
+    private int Funct { get; set; } = 32;
     private int Imm { get; set; } = 7;
+    private int Target { get; set; } = 0;
 
-    private static readonly Dictionary<int, string> OpcodeMap = new()
+    private static readonly Dictionary<int, string> RFormatFuncts = new()
     {
+        [0] = "sll",
+        [2] = "srl",
+        [8] = "jr",
+        [12] = "syscall",
+        [16] = "mfhi",
+        [18] = "mflo",
+        [24] = "mult",
+        [26] = "div",
+        [32] = "add",
+        [33] = "addu",
+        [34] = "sub",
+        [35] = "subu",
+        [36] = "and",
+        [37] = "or",
+        [38] = "xor",
+        [39] = "nor",
+        [42] = "slt",
+        [43] = "sltu"
+    };
+
+    private static readonly Dictionary<int, string> IFormatOps = new()
+    {
+        [4] = "beq",
+        [5] = "bne",
         [8] = "addi",
+        [9] = "addiu",
+        [10] = "slti",
+        [11] = "sltiu",
         [12] = "andi",
         [13] = "ori",
         [14] = "xori",
+        [15] = "lui",
         [35] = "lw",
         [43] = "sw"
     };
 
-    private uint Word => ((uint)(SelectedOpcode & 0x3F) << 26)
-                       | ((uint)(Rs & 0x1F) << 21)
-                       | ((uint)(Rt & 0x1F) << 16)
-                       | (uint)(Imm & 0xFFFF);
-
-    private string OpcodeName => OpcodeMap.TryGetValue(SelectedOpcode, out var name)
-        ? name
-        : $"op({SelectedOpcode})";
-
-    private string FormattedInstruction => SelectedOpcode switch
+    private static readonly Dictionary<int, string> JFormatOps = new()
     {
-        35 or 43 => $"{OpcodeName} ${Rt}, {Imm}(${Rs})",
-        _ => $"{OpcodeName} ${Rt}, ${Rs}, {Imm}"
+        [2] = "j",
+        [3] = "jal"
+    };
+
+    private MipsFormat CurrentFormat => Opcode switch
+    {
+        0 => MipsFormat.R,
+        2 or 3 => MipsFormat.J,
+        _ => MipsFormat.I
+    };
+
+    private string FormatLabel => CurrentFormat switch
+    {
+        MipsFormat.R => "R-Format",
+        MipsFormat.J => "J-Format",
+        _ => "I-Format"
+    };
+
+    private string SelectedInstructionKey => CurrentFormat switch
+    {
+        MipsFormat.R => $"R:{Funct}",
+        MipsFormat.J => $"J:{Opcode}",
+        _ => $"I:{Opcode}"
+    };
+
+    private uint Word => CurrentFormat switch
+    {
+        MipsFormat.R => ((uint)(Opcode & 0x3F) << 26)
+                      | ((uint)(Rs & 0x1F) << 21)
+                      | ((uint)(Rt & 0x1F) << 16)
+                      | ((uint)(Rd & 0x1F) << 11)
+                      | ((uint)(Shamt & 0x1F) << 6)
+                      | (uint)(Funct & 0x3F),
+        MipsFormat.J => ((uint)(Opcode & 0x3F) << 26)
+                      | (uint)(Target & 0x03FFFFFF),
+        _ => ((uint)(Opcode & 0x3F) << 26)
+           | ((uint)(Rs & 0x1F) << 21)
+           | ((uint)(Rt & 0x1F) << 16)
+           | (uint)(Imm & 0xFFFF)
+    };
+
+    private string RName => RFormatFuncts.TryGetValue(Funct, out var name) ? name : $"funct({Funct})";
+    private string IName => IFormatOps.TryGetValue(Opcode, out var name) ? name : $"op({Opcode})";
+    private string JName => JFormatOps.TryGetValue(Opcode, out var name) ? name : $"op({Opcode})";
+
+    private string FormattedInstruction => CurrentFormat switch
+    {
+        MipsFormat.R => Funct switch
+        {
+            0 or 2 => $"{RName} ${Rd}, ${Rt}, {Shamt}",
+            8 => $"jr ${Rs}",
+            12 => "syscall",
+            16 or 18 => $"{RName} ${Rd}",
+            24 or 26 => $"{RName} ${Rs}, ${Rt}",
+            _ => $"{RName} ${Rd}, ${Rs}, ${Rt}"
+        },
+        MipsFormat.J => $"{JName} 0x{(Target << 2):X8}",
+        _ => Opcode switch
+        {
+            4 or 5 => $"{IName} ${Rs}, ${Rt}, {Imm}",
+            15 => $"lui ${Rt}, 0x{Imm:X4}",
+            35 or 43 => $"{IName} ${Rt}, {Imm}(${Rs})",
+            _ => $"{IName} ${Rt}, ${Rs}, {Imm}"
+        }
     };
 
     protected override void OnInitialized()
@@ -221,10 +402,14 @@
         var clean = HexInput.StartsWith("0x", StringComparison.OrdinalIgnoreCase) ? HexInput[2..] : HexInput;
         if (uint.TryParse(clean, System.Globalization.NumberStyles.HexNumber, null, out var w))
         {
-            SelectedOpcode = (int)((w >> 26) & 0x3F);
+            Opcode = (int)((w >> 26) & 0x3F);
             Rs = (int)((w >> 21) & 0x1F);
             Rt = (int)((w >> 16) & 0x1F);
+            Rd = (int)((w >> 11) & 0x1F);
+            Shamt = (int)((w >> 6) & 0x1F);
+            Funct = (int)(w & 0x3F);
             Imm = (int)(w & 0xFFFF);
+            Target = (int)(w & 0x03FFFFFF);
         }
         else
         {
@@ -232,20 +417,37 @@
         }
     }
 
-    private void LoadFields(string opName, int rs, int rt, int imm)
+    private void LoadIFormat(int op, int rs, int rt, int imm)
     {
-        SelectedOpcode = OpcodeMap.FirstOrDefault(kv => kv.Value == opName).Key;
-        Rs = rs;
-        Rt = rt;
-        Imm = imm;
+        Opcode = op; Rs = rs; Rt = rt; Imm = imm;
+        SyncHexFromFields();
+    }
+
+    private void LoadRFormat(int funct, int rs, int rt, int rd, int shamt)
+    {
+        Opcode = 0; Funct = funct; Rs = rs; Rt = rt; Rd = rd; Shamt = shamt;
+        SyncHexFromFields();
+    }
+
+    private void LoadJFormat(int op, int target)
+    {
+        Opcode = op; Target = target & 0x03FFFFFF;
         SyncHexFromFields();
     }
 
     private void OnHexInput(ChangeEventArgs e) => LoadHex(e.Value?.ToString() ?? "");
 
-    private void OnOpcodeChanged(ChangeEventArgs e)
+    private void OnInstructionChanged(ChangeEventArgs e)
     {
-        if (int.TryParse(e.Value?.ToString(), out var v)) { SelectedOpcode = v; SyncHexFromFields(); }
+        var val = e.Value?.ToString() ?? "";
+        var parts = val.Split(':');
+        if (parts.Length == 2 && int.TryParse(parts[1], out var code))
+        {
+            if (parts[0] == "R") { Opcode = 0; Funct = code; }
+            else if (parts[0] == "J") { Opcode = code; }
+            else { Opcode = code; }
+            SyncHexFromFields();
+        }
     }
 
     private void OnRsChanged(ChangeEventArgs e)
@@ -258,9 +460,30 @@
         if (int.TryParse(e.Value?.ToString(), out var v)) { Rt = Math.Clamp(v, 0, 31); SyncHexFromFields(); }
     }
 
+    private void OnRdChanged(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out var v)) { Rd = Math.Clamp(v, 0, 31); SyncHexFromFields(); }
+    }
+
+    private void OnShamtChanged(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out var v)) { Shamt = Math.Clamp(v, 0, 31); SyncHexFromFields(); }
+    }
+
     private void OnImmChanged(ChangeEventArgs e)
     {
         if (int.TryParse(e.Value?.ToString(), out var v)) { Imm = Math.Clamp(v, 0, 65535); SyncHexFromFields(); }
+    }
+
+    private void OnTargetChanged(ChangeEventArgs e)
+    {
+        var raw = (e.Value?.ToString() ?? "").Trim();
+        var clean = raw.StartsWith("0x", StringComparison.OrdinalIgnoreCase) ? raw[2..] : raw;
+        if (int.TryParse(clean, System.Globalization.NumberStyles.HexNumber, null, out var v))
+        {
+            Target = v & 0x03FFFFFF;
+            SyncHexFromFields();
+        }
     }
 
     private void SyncHexFromFields()
@@ -270,5 +493,5 @@
     }
 
     private static string ToBits(int val, int width) =>
-        Convert.ToString(val & ((1 << width) - 1), 2).PadLeft(width, '0');
+        Convert.ToString((long)val & ((1L << width) - 1), 2).PadLeft(width, '0');
 }
