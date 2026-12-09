@@ -63,7 +63,7 @@
                 </div>
                 <div class="addr-metrics-strip">
                     <span>Geändertes Register: <strong class="mono blue">@log.ModifiedRegister</strong></span>
-                    <span>Neuer Wert: <strong class="mono emerald">0x@log.NewValue.ToString("X8")</strong></span>
+                    <span>Neuer Wert: <strong class="mono emerald">0x@(log.NewValue.ToString("X8"))</strong></span>
                     <span>Berechnete Adresse: <strong class="mono">@(log.EffectiveAddress >= 0 ? $"0x{log.EffectiveAddress:X4}" : "–")</strong></span>
                 </div>
             </div>
@@ -98,8 +98,8 @@
                             int regIdx = r;
                             bool isModified = CurrentStepIndex > 0 && StepLogs[CurrentStepIndex - 1].ModifiedRegister == $"r{regIdx}";
                             <div class="reg-slot @(isModified ? "reg-highlight" : "")">
-                                <span class="reg-label mono bold">R@regIdx:</span>
-                                <span class="reg-val mono">0x@Registers[regIdx].ToString("X4")</span>
+                                <span class="reg-label mono bold">R@(regIdx):</span>
+                                <span class="reg-val mono">0x@(Registers[regIdx].ToString("X4"))</span>
                             </div>
                         }
                     </div>
@@ -124,7 +124,7 @@
                                 <span class="instr-code mono bold">@instr.RawText</span>
                                 @if (isDone)
                                 {
-                                    <span class="instr-status tag-done">✓ @instr.TargetRegister &larr; 0x@instr.ResultValue.ToString("X8")</span>
+                                    <span class="instr-status tag-done">✓ @instr.TargetRegister &larr; 0x@(instr.ResultValue.ToString("X8"))</span>
                                 }
                                 else if (isCurrent)
                                 {
@@ -157,8 +157,8 @@
                                 {
                                     bool isAccessed = CurrentStepIndex > 0 && StepLogs[CurrentStepIndex - 1].EffectiveAddress == entry.Key;
                                     <tr class="@(isAccessed ? "mem-accessed" : "")">
-                                        <td class="mono bold blue">0x@entry.Key.ToString("X4")</td>
-                                        <td class="mono font-bold">0x@entry.Value.ToString("X8")</td>
+                                        <td class="mono bold blue">0x@(entry.Key.ToString("X4"))</td>
+                                        <td class="mono font-bold">0x@(entry.Value.ToString("X8"))</td>
                                         <td class="mem-tag">
                                             @if (isAccessed)
                                             {
