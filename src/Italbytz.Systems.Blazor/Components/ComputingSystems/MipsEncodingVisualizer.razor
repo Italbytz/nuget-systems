@@ -1,0 +1,274 @@
+@namespace Italbytz.Systems.Blazor.Components.ComputingSystems
+@inject NavigationManager NavigationManager
+
+<article class="enc-container @(IsEmbed ? "embed-mode" : "")">
+
+    @if (!IsEmbed)
+    {
+        <div class="card-heading">
+            <p class="feature-kicker">Grundlagen der Informatik &bull; Befehlsformat</p>
+            <h2>MIPS I-Format Decoder &amp; Encoder</h2>
+            <p class="feature-intro">
+                Interaktive Umwandlung zwischen 32-Bit-Maschinencode (Hex/Binär) und MIPS-Assembler im I-Format
+                (<code class="mono bold">Opcode | Src1 | Dest | Immediate</code>).
+            </p>
+        </div>
+    }
+
+    <div class="view-switch">
+        <button class="view-btn @(ActiveView == ViewMode.Simulator ? "active" : "")"
+                @onclick="() => ActiveView = ViewMode.Simulator">
+            🚀 Interaktiver Simulator
+        </button>
+        <button class="view-btn @(ActiveView == ViewMode.Solution ? "active" : "")"
+                @onclick="() => ActiveView = ViewMode.Solution">
+            ✓ Lösung anzeigen
+        </button>
+    </div>
+
+    @if (ActiveView == ViewMode.Simulator)
+    {
+        <div class="controls-panel">
+            <div class="preset-group">
+                <span class="preset-label">Aufgabe 3:</span>
+                <button class="preset-btn" @onclick='() => LoadHex("0x20050007")'>3a) 0x20050007</button>
+                <button class="preset-btn" @onclick='() => LoadFields("ori", 5, 6, 3)'>3b) ori $6, $5, 3</button>
+            </div>
+        </div>
+
+        <div class="enc-grid">
+            <div class="panel-card">
+                <div class="panel-header">
+                    <h3>Hex-Eingabe (Disassembly)</h3>
+                </div>
+                <div class="panel-body">
+                    <label class="field-label" for="hexInput">32-Bit-Befehlswort (Hex):</label>
+                    <div class="hex-row">
+                        <input id="hexInput" class="text-input mono" value="@HexInput" @oninput="OnHexInput" placeholder="0x20050007" />
+                    </div>
+                    @if (!string.IsNullOrEmpty(ParseError))
+                    {
+                        <div class="error-msg">@ParseError</div>
+                    }
+                    <div class="result-banner">
+                        <span class="result-label">MIPS-Befehl:</span>
+                        <code class="result-code mono">@FormattedInstruction</code>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel-card">
+                <div class="panel-header">
+                    <h3>Felder bearbeiten (Encoding)</h3>
+                </div>
+                <div class="panel-body fields-grid">
+                    <div>
+                        <label class="field-label" for="opSel">Opcode (6 Bit)</label>
+                        <select id="opSel" class="select-input mono" value="@SelectedOpcode" @onchange="OnOpcodeChanged">
+                            <option value="8">addi (001000)</option>
+                            <option value="13">ori (001101)</option>
+                            <option value="35">lw (100011)</option>
+                            <option value="43">sw (101011)</option>
+                            <option value="12">andi (001100)</option>
+                            <option value="14">xori (001110)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="field-label" for="rsInput">Src1 / rs (0..31)</label>
+                        <input id="rsInput" type="number" min="0" max="31" class="text-input mono" value="@Rs" @oninput="OnRsChanged" />
+                    </div>
+                    <div>
+                        <label class="field-label" for="rtInput">Dest / rt (0..31)</label>
+                        <input id="rtInput" type="number" min="0" max="31" class="text-input mono" value="@Rt" @oninput="OnRtChanged" />
+                    </div>
+                    <div>
+                        <label class="field-label" for="immInput">Immediate (0..65535)</label>
+                        <input id="immInput" type="number" min="0" max="65535" class="text-input mono" value="@Imm" @oninput="OnImmChanged" />
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel-card">
+            <div class="panel-header">
+                <h3>32-Bit I-Format Aufschlüsselung</h3>
+                <span class="mono bold blue">0x@(Word.ToString("X8"))</span>
+            </div>
+            <div class="panel-body">
+                <div class="bitfields-row">
+                    <div class="bitfield-box bf-op">
+                        <div class="bf-title">Opcode (6 Bit)</div>
+                        <div class="bf-bits mono">@ToBits(SelectedOpcode, 6)</div>
+                        <div class="bf-val mono">@OpcodeName</div>
+                    </div>
+                    <div class="bitfield-box bf-rs">
+                        <div class="bf-title">Src1 / rs (5 Bit)</div>
+                        <div class="bf-bits mono">@ToBits(Rs, 5)</div>
+                        <div class="bf-val mono">$@Rs</div>
+                    </div>
+                    <div class="bitfield-box bf-rt">
+                        <div class="bf-title">Dest / rt (5 Bit)</div>
+                        <div class="bf-bits mono">@ToBits(Rt, 5)</div>
+                        <div class="bf-val mono">$@Rt</div>
+                    </div>
+                    <div class="bitfield-box bf-imm">
+                        <div class="bf-title">Immediate (16 Bit)</div>
+                        <div class="bf-bits mono">@ToBits(Imm, 16)</div>
+                        <div class="bf-val mono">@Imm (0x@(Imm.ToString("X4")))</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="solution-card">
+            <h3>Musterlösung – Aufgabe 3: Maschinenbefehl und Disassembly</h3>
+
+            <div class="sol-block">
+                <h4>a) Disassembly von <code class="mono">0x20050007</code></h4>
+                <p>Binär: <code class="mono">0010 0000 0000 0101 0000 0000 0000 0111</code></p>
+                <ul>
+                    <li><code class="mono">Opcode = 001000</code> (<code class="mono">addi</code>)</li>
+                    <li><code class="mono">Src1 = 00000</code> (<code class="mono">$0</code>)</li>
+                    <li><code class="mono">Dest = 00101</code> (<code class="mono">$5</code>)</li>
+                    <li><code class="mono">Imm = 0000000000000111</code> (<code class="mono">7</code>)</li>
+                </ul>
+                <p class="sol-final">Befehl: <code class="mono bold">addi $5, $0, 7</code></p>
+            </div>
+
+            <div class="sol-block">
+                <h4>b) Encoding von <code class="mono">ori $6, $5, 3</code></h4>
+                <ul>
+                    <li><code class="mono">Opcode = 001101</code> (<code class="mono">ori</code>)</li>
+                    <li><code class="mono">Src1 = 00101</code> (<code class="mono">$5</code>)</li>
+                    <li><code class="mono">Dest = 00110</code> (<code class="mono">$6</code>)</li>
+                    <li><code class="mono">Imm = 0000000000000011</code> (<code class="mono">3</code>)</li>
+                </ul>
+                <p>Binär: <code class="mono">0011 0100 1010 0110 0000 0000 0000 0011</code></p>
+                <p class="sol-final">Hex: <code class="mono bold">0x34A60003</code></p>
+            </div>
+        </div>
+    }
+</article>
+
+@code {
+    private enum ViewMode { Simulator, Solution }
+
+    private ViewMode ActiveView { get; set; } = ViewMode.Simulator;
+    private bool IsEmbed { get; set; }
+
+    private string HexInput { get; set; } = "0x20050007";
+    private string ParseError { get; set; } = "";
+    private int SelectedOpcode { get; set; } = 8;
+    private int Rs { get; set; } = 0;
+    private int Rt { get; set; } = 5;
+    private int Imm { get; set; } = 7;
+
+    private static readonly Dictionary<int, string> OpcodeMap = new()
+    {
+        [8] = "addi",
+        [12] = "andi",
+        [13] = "ori",
+        [14] = "xori",
+        [35] = "lw",
+        [43] = "sw"
+    };
+
+    private uint Word => ((uint)(SelectedOpcode & 0x3F) << 26)
+                       | ((uint)(Rs & 0x1F) << 21)
+                       | ((uint)(Rt & 0x1F) << 16)
+                       | (uint)(Imm & 0xFFFF);
+
+    private string OpcodeName => OpcodeMap.TryGetValue(SelectedOpcode, out var name)
+        ? name
+        : $"op({SelectedOpcode})";
+
+    private string FormattedInstruction => SelectedOpcode switch
+    {
+        35 or 43 => $"{OpcodeName} ${Rt}, {Imm}(${Rs})",
+        _ => $"{OpcodeName} ${Rt}, ${Rs}, {Imm}"
+    };
+
+    protected override void OnInitialized()
+    {
+        var uri = new Uri(NavigationManager.Uri);
+        var query = uri.Query;
+        if (!string.IsNullOrEmpty(query))
+        {
+            if (query.Contains("embed=true", StringComparison.OrdinalIgnoreCase) ||
+                query.Contains("embedded=true", StringComparison.OrdinalIgnoreCase))
+            {
+                IsEmbed = true;
+            }
+            if (query.Contains("view=solution", StringComparison.OrdinalIgnoreCase))
+            {
+                ActiveView = ViewMode.Solution;
+            }
+            var wordIdx = query.IndexOf("word=", StringComparison.OrdinalIgnoreCase);
+            if (wordIdx >= 0)
+            {
+                var raw = query[(wordIdx + 5)..].Split('&')[0];
+                LoadHex(Uri.UnescapeDataString(raw));
+            }
+        }
+    }
+
+    private void LoadHex(string raw)
+    {
+        HexInput = raw.Trim();
+        ParseError = "";
+        var clean = HexInput.StartsWith("0x", StringComparison.OrdinalIgnoreCase) ? HexInput[2..] : HexInput;
+        if (uint.TryParse(clean, System.Globalization.NumberStyles.HexNumber, null, out var w))
+        {
+            SelectedOpcode = (int)((w >> 26) & 0x3F);
+            Rs = (int)((w >> 21) & 0x1F);
+            Rt = (int)((w >> 16) & 0x1F);
+            Imm = (int)(w & 0xFFFF);
+        }
+        else
+        {
+            ParseError = "Bitte gültigen 32-Bit-Hex-Wert eingeben (z. B. 0x20050007).";
+        }
+    }
+
+    private void LoadFields(string opName, int rs, int rt, int imm)
+    {
+        SelectedOpcode = OpcodeMap.FirstOrDefault(kv => kv.Value == opName).Key;
+        Rs = rs;
+        Rt = rt;
+        Imm = imm;
+        SyncHexFromFields();
+    }
+
+    private void OnHexInput(ChangeEventArgs e) => LoadHex(e.Value?.ToString() ?? "");
+
+    private void OnOpcodeChanged(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out var v)) { SelectedOpcode = v; SyncHexFromFields(); }
+    }
+
+    private void OnRsChanged(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out var v)) { Rs = Math.Clamp(v, 0, 31); SyncHexFromFields(); }
+    }
+
+    private void OnRtChanged(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out var v)) { Rt = Math.Clamp(v, 0, 31); SyncHexFromFields(); }
+    }
+
+    private void OnImmChanged(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out var v)) { Imm = Math.Clamp(v, 0, 65535); SyncHexFromFields(); }
+    }
+
+    private void SyncHexFromFields()
+    {
+        ParseError = "";
+        HexInput = $"0x{Word:X8}";
+    }
+
+    private static string ToBits(int val, int width) =>
+        Convert.ToString(val & ((1 << width) - 1), 2).PadLeft(width, '0');
+}

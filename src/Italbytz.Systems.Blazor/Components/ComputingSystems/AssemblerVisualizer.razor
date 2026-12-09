@@ -43,6 +43,7 @@
                     <button class="preset-btn @(SelectedPreset == "Exam1" ? "active" : "")" @onclick='() => LoadPreset("Exam1")'>Beispiel 1 (TIMIPS_01)</button>
                     <button class="preset-btn @(SelectedPreset == "Exam2" ? "active" : "")" @onclick='() => LoadPreset("Exam2")'>Beispiel 2 (TIMIPS_02)</button>
                     <button class="preset-btn @(SelectedPreset == "Lecture" ? "active" : "")" @onclick='() => LoadPreset("Lecture")'>Beispiel 3 (Software.qmd)</button>
+                    <button class="preset-btn @(SelectedPreset == "Horner" ? "active" : "")" @onclick='() => LoadPreset("Horner")'>Beispiel 4 (Horner)</button>
                     <button class="preset-btn @(SelectedPreset == "Custom" ? "active" : "")" @onclick='() => LoadPreset("Custom")'>✏️ Eigener Code</button>
                 </div>
 
@@ -535,6 +536,10 @@
                 {
                     SelectedPreset = "Lecture";
                 }
+                else if (query.Contains("preset=horner", StringComparison.OrdinalIgnoreCase) || query.Contains("preset=4", StringComparison.OrdinalIgnoreCase))
+                {
+                    SelectedPreset = "Horner";
+                }
             }
         }
         catch { }
@@ -600,6 +605,21 @@ xor  r11, r5, r6
 sll  r12, r6, 2";
             ActiveTableColumns = new List<string> { "r1", "r2", "r5", "r6", "r7", "r8", "r9", "r10", "r11", "r12", "lo" };
             DisplayedRegisters = new List<string> { "r0", "r1", "r2", "r5", "r6", "r7", "r8", "r9", "r10", "r11", "r12", "lo", "hi" };
+        }
+        else if (preset == "Horner")
+        {
+            code = @"addi r3, r0, 3
+addi r4, r0, 4
+addi r5, r0, 5
+addi r6, r0, 2
+mult r3, r6
+mflo r7
+add  r7, r7, r4
+mult r7, r6
+mflo r7
+add  r7, r7, r5";
+            ActiveTableColumns = new List<string> { "r3", "r4", "r5", "r6", "r7", "lo" };
+            DisplayedRegisters = new List<string> { "r0", "r3", "r4", "r5", "r6", "r7", "lo", "hi" };
         }
         else // Custom
         {
