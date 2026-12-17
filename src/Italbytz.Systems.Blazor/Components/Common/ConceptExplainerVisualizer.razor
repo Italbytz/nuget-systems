@@ -1,0 +1,281 @@
+@using Microsoft.AspNetCore.Components
+@inject NavigationManager NavigationManager
+
+<div class="explainer-container @(IsEmbed ? "embed-mode" : "")">
+    <div class="explainer-header">
+        <span class="explainer-badge">@TopicTitle</span>
+        @if (!IsEmbed)
+        {
+            <div class="explainer-nav">
+                <button class="nav-btn @(CurrentTopic == "os" ? "active" : "")" @onclick='() => LoadOs(0)'>💻 BS-Szenarien</button>
+                <button class="nav-btn @(CurrentTopic == "cn" ? "active" : "")" @onclick='() => LoadCn(100, 80, 24, 10, 0)'>🌐 CN-VLSM &amp; Diagnose</button>
+            </div>
+        }
+    </div>
+
+    <div class="explainer-card">
+        <h3>@TaskTitle</h3>
+        <p class="intro-text">@((MarkupString)IntroHtml)</p>
+
+        <div class="subtask">
+            <strong>a)</strong>
+            <p>@((MarkupString)QuestionAHtml)</p>
+        </div>
+
+        <div class="subtask">
+            <strong>b)</strong>
+            <p>@((MarkupString)QuestionBHtml)</p>
+        </div>
+
+        <div class="actions">
+            <button class="reveal-btn" @onclick="ToggleSolution">
+                @(ShowSolution ? "🙈 Musterlösung ausblenden" : "👁️ Musterlösung & Bewertungskriterien aufdecken")
+            </button>
+        </div>
+
+        @if (ShowSolution)
+        {
+            <div class="solution-box">
+                <h4>Musterlösung &amp; Bewertungskriterien</h4>
+                <div class="sol-item">
+                    <strong>Zu a):</strong>
+                    <div>@((MarkupString)SolutionAHtml)</div>
+                </div>
+                <div class="sol-item">
+                    <strong>Zu b):</strong>
+                    <div>@((MarkupString)SolutionBHtml)</div>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+<style>
+    .explainer-container {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        max-width: 860px;
+        margin: 0 auto;
+        padding: 1rem;
+        color: #1e293b;
+    }
+    .explainer-container.embed-mode {
+        padding: 0.5rem;
+    }
+    .explainer-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin-bottom: 1rem;
+    }
+    .explainer-badge {
+        background: #0284c7;
+        color: #fff;
+        padding: 0.35rem 0.75rem;
+        border-radius: 6px;
+        font-weight: 600;
+        font-size: 0.9rem;
+    }
+    .explainer-nav {
+        display: flex;
+        gap: 0.5rem;
+    }
+    .nav-btn {
+        border: 1px solid #cbd5e1;
+        background: #f8fafc;
+        padding: 0.35rem 0.75rem;
+        border-radius: 6px;
+        cursor: pointer;
+        font-weight: 500;
+    }
+    .nav-btn.active {
+        background: #0369a1;
+        color: #fff;
+        border-color: #0369a1;
+    }
+    .explainer-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        padding: 1.25rem;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+    }
+    .explainer-card h3 {
+        margin-top: 0;
+        color: #0f172a;
+    }
+    .intro-text {
+        background: #f1f5f9;
+        padding: 0.75rem 1rem;
+        border-left: 4px solid #0284c7;
+        border-radius: 4px;
+    }
+    .subtask {
+        margin: 1rem 0;
+    }
+    .actions {
+        margin-top: 1.25rem;
+    }
+    .reveal-btn {
+        background: #0284c7;
+        color: #fff;
+        border: none;
+        padding: 0.6rem 1.1rem;
+        border-radius: 6px;
+        cursor: pointer;
+        font-weight: 600;
+        font-size: 0.95rem;
+    }
+    .reveal-btn:hover {
+        background: #0369a1;
+    }
+    .solution-box {
+        margin-top: 1rem;
+        background: #f0fdf4;
+        border: 1px solid #86efac;
+        border-radius: 8px;
+        padding: 1rem;
+    }
+    .solution-box h4 {
+        margin-top: 0;
+        color: #166534;
+    }
+    .sol-item {
+        margin-bottom: 0.75rem;
+    }
+</style>
+
+@code {
+    [Parameter] public bool IsEmbed { get; set; }
+
+    private string CurrentTopic = "os";
+    private bool ShowSolution = false;
+    private string TopicTitle = "💻 Betriebssysteme • Szenario-Analyse";
+    private string TaskTitle = "";
+    private string IntroHtml = "";
+    private string QuestionAHtml = "";
+    private string QuestionBHtml = "";
+    private string SolutionAHtml = "";
+    private string SolutionBHtml = "";
+    private string _lastUri = "";
+
+    private static readonly (string Title, string Intro, string QA, string SolA, string QB, string SolB)[] OsScenarios =
+    [
+        (
+            "Echtzeit-Steuergerät (Airbag / Sensorik)",
+            "Ein Steuergerät im Fahrzeug führt periodische Sensor- und Aktor-Tasks mit harten zeitlichen Fristen (<em>Deadlines</em>) auf einer ressourcenbeschränkten CPU aus.",
+            "Welches Schedulingverfahren eignet sich hierfür gegenüber Round Robin, und worauf müssen Sie bei der Auslastungsprüfung achten?",
+            "Geeignet ist ein <strong>Echtzeit-Schedulingverfahren</strong> wie <strong>Rate Monotonic Scheduling (RMS)</strong> oder <strong>Earliest Deadline First (EDF)</strong>, da sie Fristen garantieren können. Round Robin teilt CPU-Zeit nur fair per Zeitscheibe zu und berücksichtigt keine Deadlines. Bei RMS darf die Gesamtauslastung U = &Sigma; C<sub>i</sub>/T<sub>i</sub> die Schranke n(2<sup>1/n</sup>&minus;1) (bzw. bei EDF 1,0) nicht überschreiten.",
+            "Warum ist klassisches Demand-Paging mit Auslagerung auf Sekundärspeicher in diesem System problematisch?",
+            "Seitenfehler (<em>Page Faults</em>) und Nachladen vom Sekundärspeicher verursachen unvorhersehbare, um Größenordnungen höhere Latenzen. Dadurch wird das deterministische Zeitverhalten verletzt und harte Deadlines können nicht mehr garantiert werden."
+        ),
+        (
+            "Multi-Core-Webserver & Synchronisation",
+            "Ein Multi-Core-Webserver verarbeitet tausende parallele Anfragen über einen Worker-Thread-Pool, der auf eine gemeinsame Request-Warteschlange im Hauptspeicher zugreift.",
+            "Warum droht beim gleichzeitigen Zugriff ohne Synchronisation eine <em>Race Condition</em>, und warum ist Petersons Algorithmus (<em>Busy Waiting</em>) hier ungeeignet?",
+            "Mehrere Threads lesen und verändern Zeiger/Zähler der Queue nicht-atomar; durch Kontextwechsel zwischen Lesen und Schreiben gehen Updates verloren oder Zeiger werden inkonsistent. Petersons Algorithmus nutzt aktives Warten (<em>Busy Waiting</em>), verbrennt dabei volle CPU-Kerne statt Rechenzeit anderen Worker-Threads zu überlassen, und skaliert nicht sauber auf beliebig viele Threads.",
+            "Welchen Synchronisationsmechanismus empfehlen Sie stattdessen, und welche Gefahr entsteht bei falscher Verschachtelung mehrerer Sperren?",
+            "Geeignet sind <strong>Mutexe / Semaphoren</strong> oder <strong>Monitore/Condition Variables</strong>, bei denen wartende Threads blockiert werden. Bei falscher Sperrreihenfolge droht ein <strong>Deadlock</strong> (gegenseitiges zyklisches Warten)."
+        ),
+        (
+            "Cloud-Server: Container vs. Typ-1-Hypervisor",
+            "Auf einem Cloud-Server sollen 50 isolierte Web-Microservices desselben Linux-Ökosystems möglichst dicht und mit minimaler Startzeit betrieben werden; perspektivisch soll zusätzlich ein Windows-Altsystem auf demselben Host laufen.",
+            "Wann setzen Sie <strong>Container</strong> ein und wann einen <strong>Typ-1-Hypervisor</strong>? Begründen Sie anhand von Overhead und Isolation.",
+            "Für die 50 Linux-Microservices eignen sich <strong>Container</strong> (OS-Level-Virtualisierung über Namespaces/cgroups), da sie sich den Host-Kernel teilen, kaum RAM-/CPU-Overhead verursachen und in Millisekunden starten. Für das Windows-Altsystem ist ein <strong>Typ-1-Hypervisor</strong> (Vollvirtualisierung) nötig, da ein eigenes Gast-Betriebssystem samt eigenem Kernel benötigt wird.",
+            "Welches Sicherheitsrisiko unterscheidet Container grundsätzlich von virtuellen Maschinen (VMs)?",
+            "Da sich alle Container denselben <strong>Host-Kernel</strong> teilen, kann eine Sicherheitslücke im Kernel potenziell alle Container auf dem Host kompromittieren, während VMs durch den Hypervisor und eigene Gast-Kernel stärker getrennt sind."
+        ),
+        (
+            "Embedded-Datenlogger: Journaling & Flash",
+            "Ein Embedded-Datenlogger schreibt im Sekundentakt kleine Messwerte auf eine SD-Karte (Flash-Speicher) und muss jederzeit gegen plötzliche Stromausfälle abgesichert sein.",
+            "Welchen Vorteil bietet ein <strong>Journaling-Dateisystem</strong> beim Stromausfall gegenüber einem einfachen FAT-Dateisystem ohne Journal?",
+            "Ein Journaling-Dateisystem protokolliert Metadaten- (bzw. Daten-)Änderungen vorab im Journal. Nach einem Stromausfall muss beim Reboot nur das kurze Journal abgespielt/zurückgerollt werden (<em>Recovery</em> in konstanter Zeit), statt den gesamten Datenträger per <code>fsck</code> auf inkonsistente Clusterketten zu scannen.",
+            "Welcher Zielkonflikt entsteht durch das Journal auf Flash-Speicher, und wie lässt er sich abmildern?",
+            "Durch das doppelte Schreiben (erst Journal, dann Zielblöcke) steigt die Zahl der Schreibzugriffe (<em>Write Amplification</em>), was Flash-Speicher schneller abnutzt. Abmildern lässt sich dies durch Puffern/Bündeln von Schreibvorgängen oder ein <em>Metadata-only</em>-Journal."
+        )
+    ];
+
+    private static readonly (string Symptom, string Solution)[] CnDiagnoses =
+    [
+        (
+            "Ein Client im LAN kann <code>ping 8.8.8.8</code> erfolgreich ausführen, erhält beim Aufruf von <code>https://www.example.org</code> im Browser jedoch einen Timeout. Nennen Sie die wahrscheinlichste Ursache inkl. beteiligtem Protokoll und Port.",
+            "Die IP-Konnektivität (Schicht 3) funktioniert, aber die <strong>Namensauflösung über DNS</strong> (Schicht 7, standardmäßig <strong>UDP Port 53</strong>) schlägt fehl (z. B. fehlender/nicht erreichbarer DNS-Server oder blockierter Port 53)."
+        ),
+        (
+            "Nach dem Hinzufügen einer redundanten Ethernet-Verbindung zwischen zwei Switches bricht das gesamte lokale Netz innerhalb von Sekunden unter maximaler Auslastung zusammen. Erklären Sie die Ursache und nennen Sie das Gegenmittel.",
+            "Es ist eine <strong>Schicht-2-Schleife</strong> entstanden, die zu einem <strong>Broadcast-Sturm</strong> (sowie instabilen MAC-Tabellen) führt, da Ethernet-Frames keinen TTL-Zähler besitzen. Gegenmittel ist das <strong>Spanning Tree Protocol (STP)</strong>, das redundante Pfade logisch blockiert."
+        ),
+        (
+            "In einem Wireshark-Mitschnitt einer TCP-Verbindung sendet der Empfänger dreimal hintereinander dasselbe <code>ACK</code> mit derselben Bestätigungsnummer (<em>Triple Duplicate ACK</em>). Was bedeutet dies für die Übertragung, und wie reagiert der TCP-Sender?",
+            "Mindestens ein TCP-Segment ist unterwegs verloren gegangen (oder stark verzögert), während nachfolgende Segmente beim Empfänger angekommen sind (<em>Out-of-Order</em>). Der Sender erkennt den Verlust und führt ein <strong>Fast Retransmit</strong> des fehlenden Segments durch, ohne auf den RTO zu warten (und reduziert sein Congestion Window)."
+        )
+    ];
+
+    protected override void OnInitialized() => ProcessQuery();
+    protected override void OnParametersSet() => ProcessQuery();
+
+    private void ProcessQuery()
+    {
+        var currentUri = NavigationManager.Uri;
+        if (currentUri == _lastUri) return;
+        _lastUri = currentUri;
+
+        var query = new Uri(currentUri).Query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries);
+        string topic = "os";
+        int id = 0, octet = 100, a = 80, b = 24, c = 10, diag = 0;
+
+        foreach (var pair in query)
+        {
+            var parts = pair.Split('=', 2);
+            var k = parts[0].ToLowerInvariant();
+            var v = parts.Length > 1 ? Uri.UnescapeDataString(parts[1]) : "";
+            if (k == "topic" || k == "t") topic = v.ToLowerInvariant();
+            else if (k == "id" && int.TryParse(v, out var idVal)) id = idVal;
+            else if (k == "octet" && int.TryParse(v, out var octVal)) octet = octVal;
+            else if (k == "a" && int.TryParse(v, out var aVal)) a = aVal;
+            else if (k == "b" && int.TryParse(v, out var bVal)) b = bVal;
+            else if (k == "c" && int.TryParse(v, out var cVal)) c = cVal;
+            else if (k == "diag" && int.TryParse(v, out var diagVal)) diag = diagVal;
+            else if (k == "embed" && bool.TryParse(v, out var emb)) IsEmbed = emb;
+        }
+
+        if (topic == "cn") LoadCn(octet, a, b, c, diag);
+        else LoadOs(id);
+    }
+
+    private void LoadOs(int id)
+    {
+        CurrentTopic = "os";
+        ShowSolution = false;
+        int idx = Math.Abs(id) % OsScenarios.Length;
+        var s = OsScenarios[idx];
+        TopicTitle = "💻 Betriebssysteme • Szenario-Analyse";
+        TaskTitle = s.Title;
+        IntroHtml = s.Intro;
+        QuestionAHtml = s.QA;
+        SolutionAHtml = s.SolA;
+        QuestionBHtml = s.QB;
+        SolutionBHtml = s.SolB;
+    }
+
+    private void LoadCn(int octet, int a, int b, int c, int diagIdx)
+    {
+        CurrentTopic = "cn";
+        ShowSolution = false;
+        var diag = CnDiagnoses[Math.Abs(diagIdx) % CnDiagnoses.Length];
+        TopicTitle = "🌐 Rechnernetze • VLSM & Fehleranalyse";
+        TaskTitle = $"Netzdesign 192.168.{octet}.0/24 & Diagnose";
+        IntroHtml = $"Teilen Sie das Netz <code>192.168.{octet}.0/24</code> mithilfe von <strong>VLSM</strong> möglichst adresssparend auf und diagnostizieren Sie ein Netzwerkproblem.";
+        QuestionAHtml = $"Abteilung A: mind. <strong>{a}</strong> Hosts &bull; Abteilung B: mind. <strong>{b}</strong> Hosts &bull; Abteilung C: mind. <strong>{c}</strong> Hosts. Geben Sie Präfixlänge, Netzadresse und nutzbaren Host-Bereich an und begründen Sie die Vergabereihenfolge.";
+        SolutionAHtml = $@"<ul>
+<li><strong>Abteilung A ({a} Hosts &le; 126):</strong> <code>192.168.{octet}.0/25</code>, Hosts <code>.1</code>–<code>.126</code> (Broadcast <code>.127</code>)</li>
+<li><strong>Abteilung B ({b} Hosts &le; 30):</strong> <code>192.168.{octet}.128/27</code>, Hosts <code>.129</code>–<code>.158</code> (Broadcast <code>.159</code>)</li>
+<li><strong>Abteilung C ({c} Hosts &le; 14):</strong> <code>192.168.{octet}.160/28</code>, Hosts <code>.161</code>–<code>.174</code> (Broadcast <code>.175</code>)</li>
+</ul><em>Begründung:</em> Größtes Subnetz zuerst, damit alle Blöcke überschneidungsfrei an Zweierpotenz-Grenzen ausgerichtet bleiben.";
+        QuestionBHtml = diag.Symptom;
+        SolutionBHtml = diag.Solution;
+    }
+
+    private void ToggleSolution() => ShowSolution = !ShowSolution;
+}
