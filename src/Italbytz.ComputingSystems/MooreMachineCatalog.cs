@@ -170,7 +170,7 @@ ausgegeben wird, beim Rückwärtszählen nach einer $1$ eine $3$.",
                 @"\implicant{5}{5}",
                 @"\implicant{6}{6}"
             },
-            NextZ0Formula = @"(\neg e\wedge \neg z_{1} \wedge \neg z_{0}) \vee ( e\wedge \neg z_{1}\wedge \neg z_{0}) \vee ( \neg e\wedge z_{1}\wedge z_{0}) \vee ( e\wedge z_{1}\wedge \neg z_{0})",
+            NextZ0Formula = @"(\neg e\wedge \neg z_{1} \wedge \neg z_{0}) \vee ( e\wedge \neg z_{1}\wedge z_{0}) \vee ( \neg e\wedge z_{1}\wedge z_{0}) \vee ( e\wedge z_{1}\wedge \neg z_{0})",
             NextZ1Minterms = new List<int> { 0, 2, 4, 6 },
             NextZ1DontCares = new List<int>(),
             NextZ1Implicants = new List<string> { @"\implicantedge{0}{4}{2}{6}" },
