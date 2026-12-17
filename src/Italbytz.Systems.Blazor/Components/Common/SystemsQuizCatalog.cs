@@ -644,4 +644,224 @@ public static class SystemsQuizCatalog
             }
         }
     ];
+
+    public static IYesNoQuestion[] GdiQuestions { get; } =
+    [
+        new QuizYesNoQuestion
+        {
+            Text = "Im n-Bit-Zweierkomplement ist der betragsmäßig größte darstellbare negative Wert größer als der größte positive Wert.",
+            Answer = true,
+            Category = "Zahlendarstellung & Codes",
+            AlternativeQuestion = new QuizYesNoQuestion
+            {
+                Text = "Im n-Bit-Zweierkomplement ist der Wertebereich symmetrisch um die Null.",
+                Answer = false,
+                Category = "Zahlendarstellung & Codes"
+            }
+        },
+        new QuizYesNoQuestion
+        {
+            Text = "Im Zweierkomplement gibt es genau eine eindeutige Darstellung für die Zahl Null.",
+            Answer = true,
+            Category = "Zahlendarstellung & Codes",
+            AlternativeQuestion = new QuizYesNoQuestion
+            {
+                Text = "Im Zweierkomplement existieren wie im Einerkomplement zwei Darstellungen für die Zahl Null (+0 und -0).",
+                Answer = false,
+                Category = "Zahlendarstellung & Codes"
+            }
+        },
+        new QuizYesNoQuestion
+        {
+            Text = "Bei der Addition zweier Zweierkomplementzahlen tritt ein Überlauf genau dann auf, wenn sich das Vorzeichen bei zwei Summanden mit gleichem Vorzeichen umkehrt.",
+            Answer = true,
+            Category = "Zahlendarstellung & Codes",
+            AlternativeQuestion = new QuizYesNoQuestion
+            {
+                Text = "Ein Übertrag (Carry-Out) aus der höchstwertigen Stelle zeigt bei der Zweierkomplement-Addition immer einen Überlauf an.",
+                Answer = false,
+                Category = "Zahlendarstellung & Codes"
+            }
+        },
+        new QuizYesNoQuestion
+        {
+            Text = "Im IEEE-754-Format (32-Bit) wird der Exponent mit einem Bias von 127 gespeichert.",
+            Answer = true,
+            Category = "Zahlendarstellung & Codes",
+            AlternativeQuestion = new QuizYesNoQuestion
+            {
+                Text = "Im IEEE-754-Format (32-Bit) wird der Exponent direkt im Zweierkomplement gespeichert.",
+                Answer = false,
+                Category = "Zahlendarstellung & Codes"
+            }
+        },
+        new QuizYesNoQuestion
+        {
+            Text = "Jede beliebige Boolesche Funktion lässt sich ausschließlich mithilfe von NAND-Gattern realisieren.",
+            Answer = true,
+            Category = "Boolesche Algebra",
+            AlternativeQuestion = new QuizYesNoQuestion
+            {
+                Text = "Mithilfe von AND- und OR-Gattern allein (ohne Negation) lässt sich jede beliebige Boolesche Funktion realisieren.",
+                Answer = false,
+                Category = "Boolesche Algebra"
+            }
+        },
+        new QuizYesNoQuestion
+        {
+            Text = "Die kanonische disjunktive Normalform (KDNF) einer Booleschen Funktion ist bis auf die Reihenfolge der Terme eindeutig.",
+            Answer = true,
+            Category = "Boolesche Algebra",
+            AlternativeQuestion = new QuizYesNoQuestion
+            {
+                Text = "Die minimale disjunktive Form einer Booleschen Funktion ist immer eindeutig.",
+                Answer = false,
+                Category = "Boolesche Algebra"
+            }
+        },
+        new QuizYesNoQuestion
+        {
+            Text = "Nach den De Morganschen Gesetzen gilt ¬(a ∧ b) = ¬a ∨ ¬b.",
+            Answer = true,
+            Category = "Boolesche Algebra",
+            AlternativeQuestion = new QuizYesNoQuestion
+            {
+                Text = "Nach den De Morganschen Gesetzen gilt ¬(a ∧ b) = ¬a ∧ ¬b.",
+                Answer = false,
+                Category = "Boolesche Algebra"
+            }
+        },
+        new QuizYesNoQuestion
+        {
+            Text = "Ein Minterm nimmt für genau eine einzige Eingabekombination den Wert 1 an.",
+            Answer = true,
+            Category = "Boolesche Algebra",
+            AlternativeQuestion = new QuizYesNoQuestion
+            {
+                Text = "Ein Maxterm nimmt für genau eine einzige Eingabekombination den Wert 1 an.",
+                Answer = false,
+                Category = "Boolesche Algebra"
+            }
+        },
+        new QuizYesNoQuestion
+        {
+            Text = "Die Zeilen- und Spaltenbeschriftungen eines KV-Diagramms folgen dem Gray-Code, sodass benachbarte Felder sich in genau einem Bit unterscheiden.",
+            Answer = true,
+            Category = "Minimierung & Schaltnetze",
+            AlternativeQuestion = new QuizYesNoQuestion
+            {
+                Text = "Für die Blockbildung im KV-Diagramm ist es unerheblich, ob die Spalten in binärer Reihenfolge (00, 01, 10, 11) oder im Gray-Code angeordnet sind.",
+                Answer = false,
+                Category = "Minimierung & Schaltnetze"
+            }
+        },
+        new QuizYesNoQuestion
+        {
+            Text = "Im Quine-McCluskey-Verfahren muss jeder Kernprimimplikant zwingend in eine minimale Überdeckung aufgenommen werden.",
+            Answer = true,
+            Category = "Minimierung & Schaltnetze",
+            AlternativeQuestion = new QuizYesNoQuestion
+            {
+                Text = "Im Quine-McCluskey-Verfahren werden immer alle gefundenen Primimplikanten in die minimale Lösung übernommen.",
+                Answer = false,
+                Category = "Minimierung & Schaltnetze"
+            }
+        },
+        new QuizYesNoQuestion
+        {
+            Text = "Ein statischer Funktions-Hazard liegt vor, wenn Start- und Zielzustand denselben Funktionswert haben, auf einem kürzesten Weg aber ein ungewollter Wertewechsel auftritt.",
+            Answer = true,
+            Category = "Minimierung & Schaltnetze",
+            AlternativeQuestion = new QuizYesNoQuestion
+            {
+                Text = "Ein Funktions-Hazard kann nur dann auftreten, wenn genau ein einziges Eingangssignal umgeschaltet wird.",
+                Answer = false,
+                Category = "Minimierung & Schaltnetze"
+            }
+        },
+        new QuizYesNoQuestion
+        {
+            Text = "Bei einem PLA sind sowohl die AND-Matrix als auch die OR-Matrix programmierbar.",
+            Answer = true,
+            Category = "Minimierung & Schaltnetze",
+            AlternativeQuestion = new QuizYesNoQuestion
+            {
+                Text = "Bei einem PROM sind sowohl die AND-Matrix als auch die OR-Matrix frei programmierbar.",
+                Answer = false,
+                Category = "Minimierung & Schaltnetze"
+            }
+        },
+        new QuizYesNoQuestion
+        {
+            Text = "Bei einem Moore-Automaten hängt die Ausgabe ausschließlich vom aktuellen Zustand ab.",
+            Answer = true,
+            Category = "Schaltwerke",
+            AlternativeQuestion = new QuizYesNoQuestion
+            {
+                Text = "Bei einem Moore-Automaten hängt die Ausgabe direkt von den aktuellen Eingangssignalen ab.",
+                Answer = false,
+                Category = "Schaltwerke"
+            }
+        },
+        new QuizYesNoQuestion
+        {
+            Text = "Schaltwerke besitzen im Gegensatz zu Schaltnetzen ein Gedächtnis in Form von Speicherelementen (z. B. Flipflops).",
+            Answer = true,
+            Category = "Schaltwerke",
+            AlternativeQuestion = new QuizYesNoQuestion
+            {
+                Text = "Der Ausgang eines Schaltnetzes hängt neben den aktuellen Eingängen auch von der Vorgeschichte der Eingaben ab.",
+                Answer = false,
+                Category = "Schaltwerke"
+            }
+        },
+        new QuizYesNoQuestion
+        {
+            Text = "Bei einem Synchronzähler erhalten alle Flipflops dasselbe gemeinsame Taktsignal.",
+            Answer = true,
+            Category = "Schaltwerke",
+            AlternativeQuestion = new QuizYesNoQuestion
+            {
+                Text = "Bei einem Asynchronzähler schalten alle Flipflops exakt gleichzeitig mit demselben zentralen Taktsignal.",
+                Answer = false,
+                Category = "Schaltwerke"
+            }
+        },
+        new QuizYesNoQuestion
+        {
+            Text = "Der Von-Neumann-Flaschenhals entsteht dadurch, dass Befehle und Daten sich einen gemeinsamen Speicher und Bus teilen.",
+            Answer = true,
+            Category = "Rechnerstrukturen & MIPS",
+            AlternativeQuestion = new QuizYesNoQuestion
+            {
+                Text = "Die Von-Neumann-Architektur verwendet physisch getrennte Busse für Befehle und Daten.",
+                Answer = false,
+                Category = "Rechnerstrukturen & MIPS"
+            }
+        },
+        new QuizYesNoQuestion
+        {
+            Text = "In der MIPS-Architektur liefert das Register $0 (r0) immer den Wert 0 und kann nicht überschrieben werden.",
+            Answer = true,
+            Category = "Rechnerstrukturen & MIPS",
+            AlternativeQuestion = new QuizYesNoQuestion
+            {
+                Text = "In der MIPS-Architektur speichert das Register $0 (r0) standardmäßig die Rücksprungadresse eines Unterprogramms.",
+                Answer = false,
+                Category = "Rechnerstrukturen & MIPS"
+            }
+        },
+        new QuizYesNoQuestion
+        {
+            Text = "MIPS folgt einer Load-Store-Architektur, bei der arithmetische Befehle nur auf Registern operieren.",
+            Answer = true,
+            Category = "Rechnerstrukturen & MIPS",
+            AlternativeQuestion = new QuizYesNoQuestion
+            {
+                Text = "In der MIPS-Architektur kann ein add-Befehl seine Operanden direkt aus dem Hauptspeicher lesen und das Ergebnis wieder dorthin schreiben.",
+                Answer = false,
+                Category = "Rechnerstrukturen & MIPS"
+            }
+        }
+    ];
 }

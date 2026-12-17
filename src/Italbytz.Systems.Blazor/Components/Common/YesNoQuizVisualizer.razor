@@ -23,6 +23,10 @@
         @if (!IsSheetMode)
         {
             <div class="topic-selector">
+                <button class="topic-btn @(CurrentTopic == "gdi" ? "active" : "")" 
+                        @onclick='() => SelectTopic("gdi")'>
+                    🧮 Grundlagen der Informatik (GDI)
+                </button>
                 <button class="topic-btn @(CurrentTopic == "os" ? "active" : "")" 
                         @onclick='() => SelectTopic("os")'>
                     💻 Betriebssysteme (BS)
@@ -36,7 +40,7 @@
         else
         {
             <div class="topic-badge-static">
-                <span>@(CurrentTopic == "os" ? "💻 Betriebssysteme" : "🌐 Rechnernetze") &bull; Übungsblatt-Selbsttest</span>
+                <span>@(CurrentTopic == "gdi" ? "🧮 Grundlagen der Informatik" : CurrentTopic == "os" ? "💻 Betriebssysteme" : "🌐 Rechnernetze") &bull; Übungsblatt-Selbsttest</span>
             </div>
         }
 
@@ -345,6 +349,7 @@
 
     private string CurrentTopicDisplayName => CurrentTopic switch
     {
+        "gdi" => "Grundlagen der Informatik",
         "cn" => "Rechnernetze",
         _ => "Betriebssysteme"
     };
@@ -414,7 +419,11 @@
             if (!string.IsNullOrEmpty(topicParam))
             {
                 var lowerTopic = topicParam.ToLowerInvariant();
-                if (lowerTopic.Contains("cn") || lowerTopic.Contains("net"))
+                if (lowerTopic.Contains("gdi") || lowerTopic.Contains("ti"))
+                {
+                    CurrentTopic = "gdi";
+                }
+                else if (lowerTopic.Contains("cn") || lowerTopic.Contains("net"))
                 {
                     CurrentTopic = "cn";
                 }
@@ -449,10 +458,12 @@
         }
     }
 
-    private IYesNoQuestion[] GetRawQuestions(string topic) =>
-        topic == "cn" 
-            ? SystemsQuizCatalog.NetworkingQuestions 
-            : SystemsQuizCatalog.OperatingSystemsQuestions;
+    private IYesNoQuestion[] GetRawQuestions(string topic) => topic switch
+    {
+        "gdi" => SystemsQuizCatalog.GdiQuestions,
+        "cn" => SystemsQuizCatalog.NetworkingQuestions,
+        _ => SystemsQuizCatalog.OperatingSystemsQuestions
+    };
 
     private void LoadCatalog(string topic)
     {
@@ -468,7 +479,7 @@
                 Variant = "a",
                 Text = q.Text,
                 Answer = q.Answer,
-                Category = q.Category ?? (topic == "cn" ? "Networking" : "Betriebssysteme")
+                Category = q.Category ?? (topic == "gdi" ? "Grundlagen der Informatik" : topic == "cn" ? "Networking" : "Betriebssysteme")
             });
         }
     }
